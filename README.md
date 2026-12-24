@@ -22,13 +22,13 @@ Then open a branch with changes and ask your agent:
 
 > Use ostack to review my diff.
 
-You need a cheap model for the reviews. I use DeepSeek V4.1 Flash through [OpenCode Go](https://opencode.ai/docs/go/), which is $10 a month. It works best in T3 Code, where one chat can hand work to another model. In Claude Code or Codex, it calls the `opencode` command instead.
+Any smaller model you already have can do the reviews, like Haiku if you use Claude. The idea is to save your good model for the thinking and give the repetitive checking to a smaller one. I use DeepSeek V4.1 Flash. It works best in T3 Code, where one chat can hand work to another company's model.
 
 ## What it does
 
 1. Reproduces the bug before fixing it, then makes the smallest change that works.
 2. Takes the fix out and runs the new tests again. If they still pass, they are useless.
-3. Sends the change to the cheap model, which has to run the code to prove anything it reports. No proof, no finding.
+3. Sends the change to a smaller model, which has to run the code to prove anything it reports. No proof, no finding.
 4. Fixes what holds up and sends it back, for up to three rounds.
 5. Calls the strong model once, at the end, and only for risky changes like logins, payments and stored data.
 
@@ -38,11 +38,11 @@ You need a cheap model for the reviews. I use DeepSeek V4.1 Flash through [OpenC
 | --- | --- | --- |
 | Skills | 69 | 1 |
 | Instructions read to fix a bug and review it | about 8,200 tokens | about 830 tokens |
-| Who reviews by default | Fable 5.2, Opus 5.5 and Gemini 4 Neon | DeepSeek V4.1 Flash, plus Opus 5.5 when it is risky |
+| Who reviews by default | Fable 5.2, Opus 5.5 and Gemini 4 Neon | A smaller model you already have, plus your strongest one when it is risky |
 
 Tokens are counted at four characters each. The pstack number is `poteto-mode`, the bug fix and pull request playbooks, `interrogate` and `arena`, without the principle skills it may open along the way.
 
-The reviewers matter more than the instructions. Fable costs [$8 in and $40 out per million tokens](https://platform.claude.com/docs/en/about-claude/pricing), and it [is not included in Claude Pro](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan), so each review on the default setup bills extra. DeepSeek V4.1 Flash costs [$0.15 in and $0.60 out](https://api-docs.deepseek.com/quick_start/pricing) off-peak.
+The reviewers matter more than the instructions. Fable costs [$8 in and $40 out per million tokens](https://platform.claude.com/docs/en/about-claude/pricing), and it [is not included in Claude Pro](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan), so each review on the default setup bills extra. A small model costs far less. The one I use, DeepSeek V4.1 Flash, is [$0.15 in and $0.60 out](https://api-docs.deepseek.com/quick_start/pricing) off-peak.
 
 ## Is the cheap reviewer any good?
 
@@ -73,18 +73,19 @@ What this does not show:
 
 - It is six small bugs and one run each, on December 24, 2026. A rerun could change either score.
 - DeepSeek is priced off-peak. At peak hours it costs double, about $0.36.
+- DeepSeek is the only small model I tested. Yours may do better or worse.
 - I did not test Fable or Gemini, so I can't say ostack catches as much as the full pstack panel.
 - It tests the reviewers. It does not test the whole workflow against pstack's.
 
 The scripts both models wrote are in [evals/results](evals/results/2026-12-24). To run it yourself with Node 22.18 or later, use `node evals/run.mjs my-results`.
 
-## Change the models
+## Choose your models
 
-Create `~/.config/ostack/models.md` with two lines:
+ostack picks from the models you already have. To choose them yourself, create `~/.config/ostack/models.md` with two lines. These are mine:
 
 ```text
-cheap reviewer: opencode/opencode-go/deepseek-v4.1-flash variant=high
-final reviewer: antigravity/gemini-4-neon thought_level=high
+cheap reviewer: DeepSeek V4.1 Flash, high effort, through OpenCode
+final reviewer: Claude Opus 5.5, high effort
 ```
 
 Pick a cheap reviewer that is not the model that writes your code.

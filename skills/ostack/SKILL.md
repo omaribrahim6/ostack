@@ -5,7 +5,7 @@ description: Build or fix something, then have a cheap model try to break it bef
 
 # ostack
 
-You write the code. A cheap model does the back and forth. A strong model looks once, at the end, and only when the change is risky.
+You write the code. A smaller model does the repetitive part, trying to break it round after round. A strong model looks once, at the end, and only when the change is risky.
 
 ## Build
 
@@ -38,17 +38,12 @@ The final reviewer gets the same brief once, on the finished diff. Send fixes fr
 
 ## Models
 
-Use the first of these that exists:
+Use the `cheap reviewer:` and `final reviewer:` lines in `~/.config/ostack/models.md` if it exists. If not, pick from what the user has and say so:
 
-1. `~/.config/ostack/models.md`, with the same two lines as below.
-2. These defaults:
+- **Cheap reviewer:** a smaller model than the one that wrote the code, ideally from another company.
+- **Final reviewer:** their strongest model. Ask first if it bills extra.
 
-```text
-cheap reviewer: opencode/opencode-go/deepseek-v4.1-flash variant=high
-final reviewer: claudeAgent/claude-opus-5-5 effort=high
-```
-
-In T3 Code, a line is a `delegate_task` target: provider instance, then model after the first `/`, then options. Use `role: "review"` and `isolation: "worktree"`, and `t3_thread_send` for later rounds. Outside T3 Code, run the cheap reviewer with `opencode run --auto -m opencode-go/deepseek-v4.1-flash#high "<brief>"` in a separate git worktree, and add `-s <session id>` for later rounds.
+In T3 Code, use `delegate_task` with `role: "review"` and `isolation: "worktree"`, and `t3_thread_send` for later rounds. Elsewhere, use a subagent on another model (`model: "haiku"` in Claude Code) or another agent's command (`opencode run`). Give it its own git worktree, and keep its session for later rounds.
 
 If a reviewer cannot run, say so. Never count your own review in its place.
 
