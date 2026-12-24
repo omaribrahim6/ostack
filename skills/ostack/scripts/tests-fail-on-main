@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Proves new or changed tests catch the bug: runs them against the base branch
-# (without the fix) in a throwaway worktree and expects them to FAIL there.
+# Proves new or changed tests catch the bug: runs them on the commit where this
+# branch left the base branch, in a throwaway worktree, and expects them to FAIL.
 #
 #   tests-fail-on-main [-b <base>] [-t <glob-regex>] -- <test command...>
 #   e.g. tests-fail-on-main -- npx vitest run src/auth.test.ts
@@ -62,14 +62,18 @@ for dep in node_modules .venv venv; do
   fi
 done
 
-echo "base: $base ($(git rev-parse --short "$mb"))  tests: ${tests[*]}"
-echo "running on base: $*"
+echo "base: $(git rev-parse --short "$mb"), where this branch left $base   tests: ${tests[*]}"
+echo "running there: $*"
 ( cd "$tmp" && "$@" ) > "$tmp/.tfom.log" 2>&1
 code=$?
 tail -15 "$tmp/.tfom.log"
+if [ $code -eq 126 ] || [ $code -eq 127 ]; then
+  echo "the test command could not run (exit $code)" >&2
+  exit 2
+fi
 if [ $code -ne 0 ]; then
-  echo "OK: tests fail on $base (exit $code), so they cover the change."
+  echo "OK: tests fail without this change (exit $code), so they cover it."
   exit 0
 fi
-echo "FAIL: tests pass on $base without the fix. They don't prove anything yet."
+echo "FAIL: tests pass without this change. They don't prove anything yet."
 exit 1

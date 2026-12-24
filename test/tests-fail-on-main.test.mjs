@@ -21,7 +21,7 @@ function repoWithFix(testBody) {
   writeFileSync(join(cwd, "add.test.js"), testBody);
   return cwd;
 }
-const run = (cwd) => spawnSync(bash, [script, "--", "node", "add.test.js"], { cwd }).status;
+const run = (cwd, ...command) => spawnSync(bash, [script, "--", ...(command.length ? command : ["node", "add.test.js"])], { cwd }).status;
 
 test("exit 0 when the new test fails without the fix", () => {
   assert.equal(run(repoWithFix('require("assert").equal(require("./add.js")(2, 2), 4);\n')), 0);
@@ -29,4 +29,8 @@ test("exit 0 when the new test fails without the fix", () => {
 
 test("exit 1 when the new test passes without the fix", () => {
   assert.equal(run(repoWithFix('require("assert").equal(require("./add.js")(0, 0), 0);\n')), 1);
+});
+
+test("exit 2 when the test command does not exist", () => {
+  assert.equal(run(repoWithFix('require("assert").equal(require("./add.js")(2, 2), 4);\n'), "not-a-test-runner"), 2);
 });
