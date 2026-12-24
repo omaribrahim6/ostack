@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# Proves new or changed tests catch the bug: runs them against the base branch
+# (without the fix) in a throwaway worktree and expects them to FAIL there.
+#
+#   tests-fail-on-main [-b <base>] [-t <glob-regex>] -- <test command...>
+#   e.g. tests-fail-on-main -- npx vitest run src/auth.test.ts
+#
+# Exit 0: tests fail on base (good, they cover the fix).
+# Exit 1: tests pass on base (they don't prove anything).
+# Exit 2: usage or setup error.
+set -uo pipefail
+
+base="" pattern='(^|/)(test|tests|__tests__|spec)/|[._-](test|spec)\.[A-Za-z0-9]+$|(^|/)test_[^/]+\.py$|_test\.(go|py)$'
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -b) base="$2"; shift 2 ;;
+    -t) pattern="$2"; shift 2 ;;
+    --) shift; break ;;
+    *) echo "usage: tests-fail-on-main [-b base] [-t regex] -- <test command>" >&2; exit 2 ;;
+  esac
+done
+[ $# -gt 0 ] || { echo "missing test command after --" >&2; exit 2; }
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || { echo "not in a git repo" >&2; exit 2; }
+cd "$root" || exit 2
+if [ -z "$base" ]; then
+  base=$(git symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null)
+  for b in main master; do [ -z "$base" ] && git rev-parse --verify -q "$b" >/dev/null && base="$b"; done
+fi
+[ -n "$base" ] || { echo "no base branch found; pass -b" >&2; exit 2; }
+mb=$(git merge-base "$base" HEAD) || exit 2
+
+# Test files changed since base, committed or not (untracked included).
+mapfile -t tests < <({ git diff --name-only "$mb"; git ls-files --others --exclude-standard; } | sort -u | grep -E "$pattern" || true)
+[ ${#tests[@]} -gt 0 ] || { echo "no changed test files vs $base (pattern: $pattern)" >&2; exit 2; }
+
+tmp=$(mktemp -d 2>/dev/null || echo "${TMPDIR:-/tmp}/tfom-$$")
+# Dep links must go before the worktree is removed, or a recursive delete could
+# follow a junction into the real repo's deps.
+unlink_deps() {
+  for dep in node_modules .venv venv; do
+    if [ -L "$tmp/$dep" ]; then rm -f "$tmp/$dep"
+    elif [ -d "$tmp/$dep" ] && command -v cmd.exe >/dev/null 2>&1; then cmd.exe //c rmdir "$(cygpath -w "$tmp/$dep")" >/dev/null 2>&1
+    fi
+  done
+}
+cleanup() { unlink_deps; [ -e "$tmp/node_modules" ] || [ -e "$tmp/.venv" ] || [ -e "$tmp/venv" ] && return; git -C "$root" worktree remove --force "$tmp" >/dev/null 2>&1; rm -rf "$tmp" 2>/dev/null; }
+trap cleanup EXIT
+git worktree add --detach -q "$tmp" "$mb" || exit 2
+
+for f in "${tests[@]}"; do
+  [ -f "$root/$f" ] || continue
+  mkdir -p "$tmp/$(dirname "$f")" && cp "$root/$f" "$tmp/$f"
+done
+# Reuse installed deps instead of reinstalling (junction on Windows, symlink elsewhere).
+for dep in node_modules .venv venv; do
+  [ -d "$root/$dep" ] && [ ! -e "$tmp/$dep" ] || continue
+  if command -v cmd.exe >/dev/null 2>&1; then
+    cmd.exe //c mklink //J "$(cygpath -w "$tmp/$dep")" "$(cygpath -w "$root/$dep")" >/dev/null
+  else
+    ln -s "$root/$dep" "$tmp/$dep"
+  fi
+done
+
+echo "base: $base ($(git rev-parse --short "$mb"))  tests: ${tests[*]}"
+echo "running on base: $*"
+( cd "$tmp" && "$@" ) > "$tmp/.tfom.log" 2>&1
+code=$?
+tail -15 "$tmp/.tfom.log"
+if [ $code -ne 0 ]; then
+  echo "OK: tests fail on $base (exit $code), so they cover the change."
+  exit 0
+fi
+echo "FAIL: tests pass on $base without the fix. They don't prove anything yet."
+exit 1
