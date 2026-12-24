@@ -1,6 +1,14 @@
-# ostack
+<h1 align="center">
+  <img src="docs/hero.webp" alt="ostack. Build with your good model. Let a cheap one try to break it. t3-pstack has 69 skills and reads about 8,200 tokens to fix and review a bug. ostack has 1 skill and reads about 830.">
+</h1>
 
-Build with your good model. Let a cheap one try to break it.
+<p align="center">
+  <a href="#install">Install</a> &nbsp;·&nbsp;
+  <a href="#what-it-does">What it does</a> &nbsp;·&nbsp;
+  <a href="#is-the-cheap-reviewer-any-good">Results</a> &nbsp;·&nbsp;
+  <a href="#when-to-use-pstack-instead">When to use pstack</a> &nbsp;·&nbsp;
+  <a href="#credits">Credits</a>
+</p>
 
 ostack is a small, cheap take on [pstack](https://github.com/cursor/plugins/tree/main/pstack) by [Lauren Tan](https://github.com/poteto). pstack makes your AI work like a careful engineer: find the real cause, keep the fix small, prove it works, and have other models try to break it. The method is hers. ostack keeps the parts I use most and cuts the rest, so it fits on a student budget. It comes from how I check my own fixes to [T3 Code](https://github.com/pingdotgg/t3code).
 
@@ -40,6 +48,11 @@ The reviewers matter more than the instructions. Fable costs [$8 in and $40 out 
 
 I took six bugs I fixed in T3 Code, put them back, and gave both models the same brief. A bug counts as caught only if the reviewer's script fails on the broken code and passes on the fix that was merged. No model does the grading.
 
+![DeepSeek V4.1 Flash caught 4 of 6 bugs for $0.18. Opus 5.5 caught 3 of 6 for $2.15.](docs/results.webp)
+
+<details>
+<summary><b>Bug by bug</b></summary>
+
 | Bug | DeepSeek V4.1 Flash | Opus 5.5 |
 | --- | --- | --- |
 | [Copied error report ends in a broken character](https://github.com/pingdotgg/t3code/pull/41937) | Caught | Caught |
@@ -53,6 +66,8 @@ I took six bugs I fixed in T3 Code, put them back, and gave both models the same
 | **Median time per bug** | 4 min | 1.5 min |
 
 \* Both spotted this one, but put it in the same script as a second problem that the merged fix does not cover, so the script fails either way.
+
+</details>
 
 What this does not show:
 
