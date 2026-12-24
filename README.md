@@ -72,6 +72,7 @@ I took six bugs I fixed in T3 Code, put them back, and gave both models the same
 What this does not show:
 
 - It is six small bugs and one run each, on December 24, 2026. A rerun could change either score.
+- DeepSeek is priced off-peak. At peak hours it costs double, about $0.36.
 - I did not test Fable or Gemini, so I can't say ostack catches as much as the full pstack panel.
 - It tests the reviewers. It does not test the whole workflow against pstack's.
 
