@@ -8,7 +8,7 @@
 // It edits files where they are, so leave them alone while it runs.
 // Exit 0: no gaps. Exit 1: gaps found. Exit 2: usage or setup error.
 import { execFileSync, spawn } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
@@ -100,10 +100,11 @@ function passes() {
   });
 }
 
+const cwd = realpathSync.native(".");
 for (const file of files) {
   file.original = readFileSync(file.path, "utf8");
   file.lines = file.original.split("\n");
-  file.name = relative(".", file.path).replaceAll("\\", "/");
+  file.name = relative(cwd, realpathSync.native(file.path)).replaceAll("\\", "/");
 }
 const restore = () => files.forEach(({ path, original }) => writeFileSync(path, original));
 for (const signal of ["SIGINT", "SIGTERM", "SIGHUP"]) {
