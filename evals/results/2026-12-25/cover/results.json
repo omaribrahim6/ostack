@@ -1,0 +1,45 @@
+[
+  {
+    "arm": "alone",
+    "trial": 1,
+    "seat": "deepseek",
+    "ok": true,
+    "good": {
+      "semver": true,
+      "hostClassification": true,
+      "IgnorePatterns": true,
+      "wslPaths": true
+    },
+    "caught": 38,
+    "bugs": 40,
+    "missed": [
+      "IgnorePatterns: The question mark wildcard is allowed to match a path separator, so single-character wildcards can span directory boundaries.",
+      "semver: comparePrereleaseIdentifier uses locale-aware string collation for alphabetic identifiers instead of ASCII code-unit order."
+    ],
+    "cost": 0.025117517999999995,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "seconds": 170
+  },
+  {
+    "arm": "cover",
+    "trial": 1,
+    "seat": "deepseek",
+    "ok": true,
+    "good": {
+      "semver": true,
+      "hostClassification": true,
+      "IgnorePatterns": true,
+      "wslPaths": true
+    },
+    "caught": 39,
+    "bugs": 40,
+    "missed": [
+      "semver: comparePrereleaseIdentifier uses locale-aware string collation for alphabetic identifiers instead of ASCII code-unit order."
+    ],
+    "cost": 0.23387718600000001,
+    "cheapCost": 0.196893114,
+    "cheapRuns": 4,
+    "seconds": 1655
+  }
+]

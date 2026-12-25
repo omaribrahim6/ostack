@@ -1,0 +1,64 @@
+[
+  {
+    "arm": "alone",
+    "trial": 1,
+    "seat": "opus",
+    "ok": true,
+    "found": [
+      "mcp/McpToolExposure.ts",
+      "assets/WorkspacePreviewRevisions.ts",
+      "cloud/relayResponse.ts",
+      "httpResponseErrorGuard.ts",
+      "orchestration-v2/noPullRequestRechecks.ts",
+      "desktopUpdate/DesktopUpdateMarker.ts",
+      "persistence/DatabaseStorage.ts",
+      "device/deviceToolMaintenance.ts",
+      "preview/SessionControl.ts",
+      "auth/replayMarkers.ts",
+      "scheduledTasks/webhookRoute.ts",
+      "cli/invocation.ts"
+    ],
+    "missed": [],
+    "extras": [
+      "src/mcp/McpToolExposure.ts:8",
+      "src/background/KeepAwake.ts:28",
+      "src/mcp/toolkits/issues/handlers.ts:151",
+      "src/mcp/toolkits/issues/handlers.ts:39"
+    ],
+    "cost": 3.244,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "seconds": 206
+  },
+  {
+    "arm": "sweep",
+    "trial": 1,
+    "seat": "deepseek",
+    "ok": true,
+    "found": [
+      "mcp/McpToolExposure.ts",
+      "assets/WorkspacePreviewRevisions.ts",
+      "cloud/relayResponse.ts",
+      "httpResponseErrorGuard.ts",
+      "orchestration-v2/noPullRequestRechecks.ts",
+      "desktopUpdate/DesktopUpdateMarker.ts",
+      "persistence/DatabaseStorage.ts",
+      "device/deviceToolMaintenance.ts",
+      "preview/SessionControl.ts",
+      "auth/replayMarkers.ts",
+      "cli/invocation.ts"
+    ],
+    "missed": [
+      "scheduledTasks/webhookRoute.ts"
+    ],
+    "extras": [
+      "src/mcp/toolkits/issues/handlers.ts:39",
+      "src/orchestration-v2/testkit/fixtures/thread_rollback_after_stop/pi_output.ts:28",
+      "src/orchestration-v2/ProjectCommands.ts:114"
+    ],
+    "cost": 0.438,
+    "cheapCost": 0.392,
+    "cheapRuns": 10,
+    "seconds": 1607
+  }
+]
