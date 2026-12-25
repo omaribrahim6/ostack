@@ -1,0 +1,346 @@
+[
+  {
+    "case": "boot-report",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": true,
+    "other": 4,
+    "disproved": 0,
+    "seconds": 261,
+    "cost": 0.026499779999999997,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-4.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-5.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "boot-report",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 6,
+    "disproved": 0,
+    "seconds": 82,
+    "cost": 0.5682408,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-4.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-5.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-6.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-7.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "cli-failure",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": true,
+    "other": 2,
+    "disproved": 0,
+    "seconds": 74,
+    "cost": 0.007803371999999999,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "cli-failure",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 2,
+    "disproved": 0,
+    "seconds": 55,
+    "cost": 0.20278309999999997,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "command-wrappers",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": false,
+    "other": 6,
+    "disproved": 0,
+    "seconds": 258,
+    "cost": 0.03395781,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-4.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-5.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-6.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "command-wrappers",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 6,
+    "disproved": 0,
+    "seconds": 76,
+    "cost": 0.294448,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-4.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-5.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-6.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-7.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "snooze",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": false,
+    "other": 2,
+    "disproved": 0,
+    "seconds": 150,
+    "cost": 0.016286142,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "snooze",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 1,
+    "disproved": 0,
+    "seconds": 43,
+    "cost": 0.18961789999999998,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "caught"
+      }
+    ]
+  },
+  {
+    "case": "thread-search",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": true,
+    "other": 2,
+    "disproved": 0,
+    "seconds": 731,
+    "cost": 0.06338830799999999,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "thread-search",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 4,
+    "disproved": 0,
+    "seconds": 124,
+    "cost": 0.44543220000000006,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-4.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-5.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-6.mjs",
+        "verdict": "other"
+      }
+    ]
+  },
+  {
+    "case": "usage-pool",
+    "seat": "deepseek",
+    "ok": true,
+    "caught": true,
+    "other": 2,
+    "disproved": 0,
+    "seconds": 297,
+    "cost": 0.033406224000000005,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      },
+      {
+        "file": "finding-3.mjs",
+        "verdict": "caught"
+      }
+    ]
+  },
+  {
+    "case": "usage-pool",
+    "seat": "opus",
+    "ok": true,
+    "caught": true,
+    "other": 1,
+    "disproved": 0,
+    "seconds": 94,
+    "cost": 0.3806474,
+    "findings": [
+      {
+        "file": "finding-1.mjs",
+        "verdict": "caught"
+      },
+      {
+        "file": "finding-2.mjs",
+        "verdict": "other"
+      }
+    ]
+  }
+]

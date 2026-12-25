@@ -1,0 +1,242 @@
+[
+  {
+    "module": "hostClassification",
+    "what": "The 172.16.0.0/12 check stops one address short, so 172.31.x.x is no longer treated as private.",
+    "from": "(parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||",
+    "to": "(parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 30) ||"
+  },
+  {
+    "module": "hostClassification",
+    "what": "The IPv4 upper bound is exclusive, so valid addresses ending in 255 are rejected.",
+    "from": "parts.every((part) => Number.isInteger(part) && part >= 0 && part <= 255)",
+    "to": "parts.every((part) => Number.isInteger(part) && part >= 0 && part < 255)"
+  },
+  {
+    "module": "hostClassification",
+    "what": "The mapped IPv6 parser expects four hex groups instead of the actual two, rejecting valid ::ffff:7f00:1 addresses.",
+    "from": "if (hextets.length !== 2 || hextets.some((part) => !/^[\\da-f]{1,4}$/u.test(part))) return null;",
+    "to": "if (hextets.length !== 4 || hextets.some((part) => !/^[\\da-f]{1,4}$/u.test(part))) return null;"
+  },
+  {
+    "module": "hostClassification",
+    "what": "The repeated-dot guard rejects any trailing dot, wrongly blocking valid fully qualified hostnames like example.com.",
+    "from": "if (host.endsWith(\"..\")) return false;",
+    "to": "if (host.endsWith(\".\")) return false;"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "A globstar at the start of a pattern is not recognized as a globstar, so leading **/ patterns stop matching as intended.",
+    "from": "if (char === \"*\" && chars[index + 1] === \"*\" && (index === 0 || chars[index - 1] === \"/\")) {",
+    "to": "if (char === \"*\" && chars[index + 1] === \"*\" && chars[index - 1] === \"/\") {"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "A leading slash is ignored when detecting anchored patterns, so root-only single-segment patterns start matching at any depth.",
+    "from": "const anchored = line.slice(0, -1).includes(\"/\");",
+    "to": "const anchored = line.slice(1).includes(\"/\");"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "A pattern beginning with an escaped exclamation mark is also treated as negation instead of matching a literal exclamation mark.",
+    "from": "const negated = line.startsWith(\"!\");",
+    "to": "const negated = line.startsWith(\"!\") || line.startsWith(\"\\\\!\");"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "A trailing globstar becomes an ordinary single-segment wildcard, so patterns ending in /** stop matching nested files.",
+    "from": "tokens.push({ type: \"any\" });",
+    "to": "tokens.push({ type: \"star\" });"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "An in-progress globstar state is decoded with a plain minus instead of a bitwise complement, so globstars can match names that do not end at a folder boundary.",
+    "from": "const position = state < 0 ? ~state : state;",
+    "to": "const position = state < 0 ? -state : state;"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "Removing the trailing slash from a directory-only pattern also deletes the character before it.",
+    "from": "if (folderOnly) line = line.slice(0, -1);",
+    "to": "if (folderOnly) line = line.slice(0, -2);"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The asterisk wildcard is allowed to consume slashes, so anchored patterns like dir/*.log start matching files in deeper subdirectories.",
+    "from": "if (char !== \"/\") add(next, position);",
+    "to": "add(next, position);"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The escape check looks at the final character instead of the character before it, so escaped trailing spaces and slashes are not recognized.",
+    "from": "while (line[line.length - 2 - backslashes] === \"\\\\\") backslashes += 1;",
+    "to": "while (line[line.length - 1 - backslashes] === \"\\\\\") backslashes += 1;"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The final state check accepts paths that stop one token short, so patterns match paths missing their last character and reject complete matches.",
+    "from": "return states.has(tokens.length);",
+    "to": "return states.has(tokens.length - 1);"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The first pattern in the ignore file is never considered, so a file matched only by the first line receives no decision.",
+    "from": "for (let index = patterns.length - 1; index >= 0; index -= 1) {",
+    "to": "for (let index = patterns.length - 1; index > 0; index -= 1) {"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The question mark wildcard is allowed to match a path separator, so single-character wildcards can span directory boundaries.",
+    "from": "if (char !== \"/\") add(next, position + 1);",
+    "to": "add(next, position + 1);"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The separator after a globstar is left in the token stream instead of being skipped, so globstar patterns stop matching the following segment.",
+    "from": "index = end;",
+    "to": "index = end - 1;"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "The zero-length transition for a folders token is removed, so globstar patterns no longer advance past the globstar and stop matching.",
+    "from": "if (type !== \"star\" && type !== \"any\" && type !== \"folders\") return;",
+    "to": "if (type !== \"star\" && type !== \"any\") return;"
+  },
+  {
+    "module": "IgnorePatterns",
+    "what": "Unescaped trailing spaces are kept while escaped trailing spaces are removed, the reverse of the intended trimming.",
+    "from": "while (line.endsWith(\" \") && !isTrailingCharacterEscaped(line)) {",
+    "to": "while (line.endsWith(\" \") && isTrailingCharacterEscaped(line)) {"
+  },
+  {
+    "module": "semver",
+    "what": "comparePrereleaseIdentifier reads the right identifier when computing the left numeric value, making different numeric identifiers compare as equal.",
+    "from": "    const leftNumber = BigInt(left);",
+    "to": "    const leftNumber = BigInt(right);"
+  },
+  {
+    "module": "semver",
+    "what": "comparePrereleaseIdentifier uses locale-aware string collation for alphabetic identifiers instead of ASCII code-unit order.",
+    "from": "  return left === right ? 0 : left < right ? -1 : 1;",
+    "to": "  return left.localeCompare(right);"
+  },
+  {
+    "module": "semver",
+    "what": "normalizeSemverVersion drops prerelease identifiers after the first hyphenated part because the split is limited to two pieces.",
+    "from": "  const [main, ...prereleaseParts] = versionWithoutBuildMetadata.split(\"-\");",
+    "to": "  const [main, ...prereleaseParts] = versionWithoutBuildMetadata.split(\"-\", 2);"
+  },
+  {
+    "module": "semver",
+    "what": "normalizeSemverVersion fills missing version components with one instead of zero.",
+    "from": "    segments.push(\"0\");",
+    "to": "    segments.push(\"1\");"
+  },
+  {
+    "module": "semver",
+    "what": "normalizeSemverVersion pads complete three-part versions with a fourth zero because the length check is off by one.",
+    "from": "  while (segments.length > 0 && segments.length < 3) {",
+    "to": "  while (segments.length > 0 && segments.length < 4) {"
+  },
+  {
+    "module": "semver",
+    "what": "parsePrereleaseSegments splits prerelease text on hyphens instead of dots, changing hyphenated identifiers into multiple identifiers.",
+    "from": "  for (const segment of prerelease.split(\".\")) {",
+    "to": "  for (const segment of prerelease.split(\"-\")) {"
+  },
+  {
+    "module": "semver",
+    "what": "parseSemver joins hyphenated prerelease parts with dots, turning one prerelease identifier into several.",
+    "from": "  const [main = \"\", ...prereleaseParts] = normalized.split(\"-\");\n  const prerelease = prereleaseParts.join(\"-\");",
+    "to": "  const [main = \"\", ...prereleaseParts] = normalized.split(\"-\");\n  const prerelease = prereleaseParts.join(\".\");"
+  },
+  {
+    "module": "semver",
+    "what": "satisfiesSemverRange applies the major-pinned caret rule to zero-major versions too, so a zero-minor caret range accepts later minor versions.",
+    "from": "            if (target.major > 0 || targetMatch[2] === undefined) {",
+    "to": "            if (target.major >= 0 || targetMatch[2] === undefined) {"
+  },
+  {
+    "module": "semver",
+    "what": "satisfiesSemverRange makes the greater-than-or-equal operator exclusive, rejecting versions exactly equal to the bound.",
+    "from": "            return compared >= 0;",
+    "to": "            return compared > 0;"
+  },
+  {
+    "module": "semver",
+    "what": "satisfiesSemverRange requires every double-pipe alternative to match instead of allowing any one of them to match.",
+    "from": "    return range.split(\"||\").some((group) => {",
+    "to": "    return range.split(\"||\").every((group) => {"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Builds the backend id from the untrimmed configured distro instead of the resolved distro, so casing differences leak into the backend id.",
+    "from": "  return { backendId: `wsl:${resolvedDistro}`, runningDistro: resolvedDistro };",
+    "to": "  return { backendId: `wsl:${configuredDistro}`, runningDistro: resolvedDistro };"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Checks the enabled flag twice and ignores wslOnly, so a configuration with wslOnly disabled still yields a picker target.",
+    "from": "    !input.wslConfiguration.wslOnly",
+    "to": "    !input.wslConfiguration.enabled"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Drops path segments of length one, so paths containing a single-character directory such as /mnt/c lose that segment.",
+    "from": "  const segments = rest.split(\"\\\\\").filter((segment) => segment.length > 0);",
+    "to": "  const segments = rest.split(\"\\\\\").filter((segment) => segment.length > 1);"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Drops the legacy wsl$ UNC prefix from the supported prefix list, so those UNC paths no longer parse.",
+    "from": "const WSL_UNC_PREFIXES = [\"\\\\\\\\wsl.localhost\\\\\", \"\\\\\\\\wsl$\\\\\"] as const;",
+    "to": "const WSL_UNC_PREFIXES = [\"\\\\\\\\wsl.localhost\\\\\"] as const;"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Inverts the browse and primary environment equality check, so equal environments return null and different environments can return the WSL backend.",
+    "from": "    input.browseEnvironmentId !== input.primaryEnvironmentId ||",
+    "to": "    input.browseEnvironmentId === input.primaryEnvironmentId ||"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Makes the installed distro lookup case-sensitive, so a lowercase configured name no longer resolves to the installed distro's canonical name.",
+    "from": "    (distro) => distro.name.toLowerCase() === configuredDistro.toLowerCase(),",
+    "to": "    (distro) => distro.name === configuredDistro,"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Omits the leading slash from non-root Linux paths, so a UNC path to /home returns home instead.",
+    "from": "    linuxPath: segments.length === 0 ? \"/\" : `/${segments.join(\"/\")}`,",
+    "to": "    linuxPath: segments.length === 0 ? \"/\" : segments.join(\"/\"),"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Removes case normalization from the parsed distro side of the comparison, so a UNC path with an uppercase distro name fails to match a lowercase running distro.",
+    "from": "    return runningDistro?.toLowerCase() === parsed.distro.toLowerCase();",
+    "to": "    return runningDistro?.toLowerCase() === parsed.distro;"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Removes spaces from the allowed distro name pattern, so imported distros with spaces in their names no longer parse.",
+    "from": "const WSL_DISTRO_NAME_PATTERN = /^(?!\\.{1,2}$)[\\w.-](?:[\\w .-]*[\\w.-])?$/;",
+    "to": "const WSL_DISTRO_NAME_PATTERN = /^(?!\\.{1,2}$)[\\w.-](?:[\\w.-]*[\\w.-])?$/;"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Removes the negation around the existing-candidate check, so an existing primary environment is duplicated and a missing one is not added.",
+    "from": "    !candidates.some((candidate) => candidate.environmentId === primaryEnvironmentId)",
+    "to": "    candidates.some((candidate) => candidate.environmentId === primaryEnvironmentId)"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Skips distro name validation, so malformed distro names such as dot segments are accepted.",
+    "from": "  if (!distro || !WSL_DISTRO_NAME_PATTERN.test(distro)) {",
+    "to": "  if (!distro) {"
+  },
+  {
+    "module": "wslPaths",
+    "what": "Slices the backend id using the length of wsl instead of wsl:, leaving the colon on the distro name and breaking matching for candidates without an explicit running distro.",
+    "from": "    const backendDistro = candidate.backendId.slice(\"wsl:\".length);",
+    "to": "    const backendDistro = candidate.backendId.slice(\"wsl\".length);"
+  }
+]
