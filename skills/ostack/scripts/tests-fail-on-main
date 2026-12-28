@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Proves new or changed tests catch the bug: runs them on the commit where this
 # branch left the base branch, in a throwaway worktree, and expects them to FAIL.
+# They have to pass here first, or a failure there could be a typo or an empty run.
 #
 #   tests-fail-on-main [-b <base>] [-t <glob-regex>] -- <test command...>
 #   e.g. tests-fail-on-main -- npx vitest run src/auth.test.ts
@@ -33,6 +34,14 @@ mb=$(git merge-base "$base" HEAD) || exit 2
 # Test files changed since base, committed or not (untracked included).
 mapfile -t tests < <({ git diff --name-only "$mb"; git ls-files --others --exclude-standard; } | sort -u | grep -E "$pattern" || true)
 [ ${#tests[@]} -gt 0 ] || { echo "no changed test files vs $base (pattern: $pattern)" >&2; exit 2; }
+
+log=$("$@" 2>&1)
+code=$?
+if [ $code -ne 0 ]; then
+  tail -15 <<< "$log"
+  echo "the tests do not pass on this branch (exit $code), so failing on $base would prove nothing" >&2
+  exit 2
+fi
 
 tmp=$(mktemp -d 2>/dev/null || echo "${TMPDIR:-/tmp}/tfom-$$")
 # Dep links must go before the worktree is removed, or a recursive delete could
