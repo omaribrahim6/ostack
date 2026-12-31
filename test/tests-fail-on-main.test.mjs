@@ -34,3 +34,11 @@ test("exit 1 when the new test passes without the fix", () => {
 test("exit 2 when the test command does not exist", () => {
   assert.equal(run(repoWithFix('require("assert").equal(require("./add.js")(2, 2), 4);\n'), "not-a-test-runner"), 2);
 });
+
+test("exit 2 when the tests do not pass on the branch either", () => {
+  assert.equal(run(repoWithFix('require("assert").equal(require("./add.js")(2, 2), 5);\n')), 2);
+});
+
+test("exit 2 when the test runner finds no tests", () => {
+  assert.equal(run(repoWithFix(""), "node", "-e", "process.exit(5)"), 2);
+});
