@@ -13,7 +13,7 @@ You write the code. Smaller models do the repetitive part, trying to break it ro
 2. **Bug:** reproduce it first. Rule causes out by running things until one is left. **Feature:** settle the shape of the data before the logic.
 3. Make the smallest change that meets the goal. Fix the cause, not the symptom. Do not touch anything else.
 4. Run the check on the real thing. "It compiles" is not a check.
-5. For a bug fix, prove the new tests catch it: `bash <this folder>/scripts/tests-fail-on-main -- <test command>`. Exit 0 means they fail without the fix, which is what you want. Exit 1 means they prove nothing, so rewrite them. Exit 2 is a setup problem.
+5. For a bug fix, prove the new tests catch it: `bash <this folder>/scripts/tests-fail-on-main -- <test command>`. Exit 0 means they fail without the fix, which is what you want. Exit 1 means they prove nothing, so rewrite them. Exit 2 is a setup problem, or the tests do not pass with the fix either.
 
 Write the code yourself. Start another agent only to review.
 

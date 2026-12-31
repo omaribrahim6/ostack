@@ -8,7 +8,7 @@
 #
 # Exit 0: tests fail on base (good, they cover the fix).
 # Exit 1: tests pass on base (they don't prove anything).
-# Exit 2: usage or setup error.
+# Exit 2: usage or setup error, or the tests do not pass on this branch.
 set -uo pipefail
 
 base="" pattern='(^|/)(test|tests|__tests__|spec)/|[._-](test|spec)\.[A-Za-z0-9]+$|(^|/)test_[^/]+\.py$|_test\.(go|py)$'
