@@ -32,7 +32,9 @@ fi
 mb=$(git merge-base "$base" HEAD) || exit 2
 
 # Test files changed since base, committed or not (untracked included).
-mapfile -t tests < <({ git diff --name-only "$mb"; git ls-files --others --exclude-standard; } | sort -u | grep -E "$pattern" || true)
+# A loop, not mapfile, because macOS ships bash 3.2.
+tests=()
+while IFS= read -r f; do tests+=("$f"); done < <({ git diff --name-only "$mb"; git ls-files --others --exclude-standard; } | sort -u | grep -E "$pattern" || true)
 [ ${#tests[@]} -gt 0 ] || { echo "no changed test files vs $base (pattern: $pattern)" >&2; exit 2; }
 
 log=$("$@" 2>&1)

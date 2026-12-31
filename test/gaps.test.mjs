@@ -54,7 +54,7 @@ describe("gaps", { concurrency: true }, () => {
   test("works on Python and Windows line endings", async () => {
     const code = "def area(w, h):\n    if w < 0:\n        raise ValueError(w)\n    return w * h\n".replaceAll("\n", "\r\n");
     const cwd = folder({ "area.py": code, "check.py": "from area import area\nassert area(2, 3) == 6\n" });
-    const run = await gaps(cwd, "python -B check.py", "area.py");
+    const run = await gaps(cwd, `${process.platform === "win32" ? "python" : "python3"} -B check.py`, "area.py");
     assert.match(run.output, /^area\.py:2-3 {2}can be taken out\n {4}if w < 0:\n/);
     assert.equal(readFileSync(join(cwd, "area.py"), "utf8"), code);
   });
