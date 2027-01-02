@@ -1,0 +1,284 @@
+[
+  {
+    "task": "port",
+    "arm": "alone",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.8371987000000002,
+    "mainCost": 0.8371987000000002,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 12,
+    "seconds": 153
+  },
+  {
+    "task": "port",
+    "arm": "deepseek",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.6553940659999999,
+    "mainCost": 0.6240718999999999,
+    "cheapCost": 0.031322166,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 13,
+    "seconds": 283
+  },
+  {
+    "task": "port",
+    "arm": "haiku",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.6633499,
+    "mainCost": 0.6633499,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 15,
+    "seconds": 153
+  },
+  {
+    "task": "port",
+    "arm": "alone",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.680265,
+    "mainCost": 0.680265,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 7,
+    "seconds": 187
+  },
+  {
+    "task": "port",
+    "arm": "deepseek",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.6798753,
+    "mainCost": 0.6798753,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 10,
+    "seconds": 186
+  },
+  {
+    "task": "port",
+    "arm": "haiku",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.89051325,
+    "mainCost": 0.7362436,
+    "cheapCost": 0.15426965,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 18,
+    "seconds": 313
+  },
+  {
+    "task": "docs",
+    "arm": "alone",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.8879800000000001,
+    "mainCost": 0.8879800000000001,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 19,
+    "seconds": 124
+  },
+  {
+    "task": "docs",
+    "arm": "deepseek",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.6393532340000001,
+    "mainCost": 0.5309387000000001,
+    "cheapCost": 0.10841453399999999,
+    "cheapRuns": 4,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 11,
+    "seconds": 652
+  },
+  {
+    "task": "docs",
+    "arm": "haiku",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "cost": 0.9392183000000001,
+    "mainCost": 0.5203409000000001,
+    "cheapCost": 0.4188774,
+    "cheapRuns": 4,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 11,
+    "seconds": 531
+  },
+  {
+    "task": "docs",
+    "arm": "alone",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.8326420999999999,
+    "mainCost": 0.8326420999999999,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 17,
+    "seconds": 134
+  },
+  {
+    "task": "docs",
+    "arm": "deepseek",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.5714068579999998,
+    "mainCost": 0.49827289999999985,
+    "cheapCost": 0.073133958,
+    "cheapRuns": 4,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 11,
+    "seconds": 392
+  },
+  {
+    "task": "docs",
+    "arm": "haiku",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "cost": 0.71034111,
+    "mainCost": 0.3901027,
+    "cheapCost": 0.32023841,
+    "cheapRuns": 4,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 10,
+    "seconds": 427
+  },
+  {
+    "task": "translate",
+    "arm": "alone",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.938,
+    "cost": 0.6324770000000002,
+    "mainCost": 0.6324770000000002,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 4,
+    "seconds": 121
+  },
+  {
+    "task": "translate",
+    "arm": "deepseek",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.926,
+    "cost": 0.424049866,
+    "mainCost": 0.3718306,
+    "cheapCost": 0.052219266,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 11,
+    "seconds": 413
+  },
+  {
+    "task": "translate",
+    "arm": "haiku",
+    "trial": 1,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.934,
+    "cost": 0.47856723000000007,
+    "mainCost": 0.34328320000000007,
+    "cheapCost": 0.13528403,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 9,
+    "seconds": 358
+  },
+  {
+    "task": "translate",
+    "arm": "alone",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.948,
+    "cost": 0.6568472000000001,
+    "mainCost": 0.6568472000000001,
+    "cheapCost": 0,
+    "cheapRuns": 0,
+    "skills": [],
+    "toolCalls": 4,
+    "seconds": 128
+  },
+  {
+    "task": "translate",
+    "arm": "deepseek",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.938,
+    "cost": 0.5420394819999999,
+    "mainCost": 0.4564575999999999,
+    "cheapCost": 0.085581882,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 9,
+    "seconds": 674
+  },
+  {
+    "task": "translate",
+    "arm": "haiku",
+    "trial": 2,
+    "ok": true,
+    "problems": [],
+    "likeOwn": 0.926,
+    "cost": 0.59997276,
+    "mainCost": 0.3777128,
+    "cheapCost": 0.22225996000000003,
+    "cheapRuns": 2,
+    "skills": [
+      "offload"
+    ],
+    "toolCalls": 10,
+    "seconds": 435
+  }
+]

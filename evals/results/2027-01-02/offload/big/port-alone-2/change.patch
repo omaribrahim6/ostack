@@ -1,0 +1,1884 @@
+diff --git a/src/IgnorePatterns.test.ts b/src/IgnorePatterns.test.ts
+index 434d4f4..d3c110b 100644
+--- a/src/IgnorePatterns.test.ts
++++ b/src/IgnorePatterns.test.ts
+@@ -1,72 +1,80 @@
+-import { describe, expect, it } from "@effect/vitest";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { parseIgnoreFile } from "./IgnorePatterns.ts";
+ 
++// node:test's timeout cannot fail a synchronous test, so the linear-time tests check the clock.
++const LINEAR_TIME_LIMIT_MS = 5_000;
++
+ const decide = (contents: string, path: string, isFolder = false) =>
+   parseIgnoreFile(contents).decide(path, isFolder);
+ 
+ describe("parseIgnoreFile", () => {
+   it("lets the last matching pattern decide, including negations", () => {
+-    expect(decide("*keep*\n!*keep*\n", "sub/keep-link.ts")).toBe("included");
+-    expect(decide("!*keep*\n*keep*\n", "sub/keep-link.ts")).toBe("ignored");
+-    expect(decide("# comment\n\nother\n", "keep.ts")).toBeUndefined();
++    assert.strictEqual(decide("*keep*\n!*keep*\n", "sub/keep-link.ts"), "included");
++    assert.strictEqual(decide("!*keep*\n*keep*\n", "sub/keep-link.ts"), "ignored");
++    assert.strictEqual(decide("# comment\n\nother\n", "keep.ts"), undefined);
+   });
+ 
+   it("anchors patterns that contain a slash and matches bare names at any depth", () => {
+-    expect(decide("link", "a/b/link")).toBe("ignored");
+-    expect(decide("/link", "a/link")).toBeUndefined();
+-    expect(decide("/link", "link")).toBe("ignored");
+-    expect(decide("a/link", "x/a/link")).toBeUndefined();
+-    expect(decide("a/*.ts", "a/b/c.ts")).toBeUndefined();
+-    expect(decide("link", "blink")).toBeUndefined();
+-    expect(decide("link", "a/blink")).toBeUndefined();
++    assert.strictEqual(decide("link", "a/b/link"), "ignored");
++    assert.strictEqual(decide("/link", "a/link"), undefined);
++    assert.strictEqual(decide("/link", "link"), "ignored");
++    assert.strictEqual(decide("a/link", "x/a/link"), undefined);
++    assert.strictEqual(decide("a/*.ts", "a/b/c.ts"), undefined);
++    assert.strictEqual(decide("link", "blink"), undefined);
++    assert.strictEqual(decide("link", "a/blink"), undefined);
+   });
+ 
+   it("supports globstars, classes, escapes, and folder-only patterns", () => {
+-    expect(decide("**/gen/*.ts", "gen/a.ts")).toBe("ignored");
+-    expect(decide("***/gen/*.ts", "x/y/gen/a.ts")).toBe("ignored");
+-    expect(decide("a/**/b", "a/x/y/b")).toBe("ignored");
+-    expect(decide("a/***/b", "a/x/y/b")).toBe("ignored");
+-    expect(decide("a/***/b", "a/b")).toBe("ignored");
+-    expect(decide("a/**/b", "a/b")).toBe("ignored");
+-    expect(decide("foo/**/bar", "foo/xbar")).toBeUndefined();
+-    expect(decide("foo/**/bar", "foo/x/ybar")).toBeUndefined();
+-    expect(decide("a/***b/c", "a/x/yb/c")).toBeUndefined();
+-    expect(decide("out/**", "out/x/y")).toBe("ignored");
+-    expect(decide("out/***", "out/x/y")).toBe("ignored");
+-    expect(decide("link-[0-9]", "link-7")).toBe("ignored");
+-    expect(decide("link-[!0-9]", "link-7")).toBeUndefined();
+-    expect(decide("link-?", "link-/")).toBeUndefined();
+-    expect(decide("link-?", "link-ø")).toBeUndefined();
+-    expect(decide("link-??", "link-ø")).toBe("ignored");
+-    expect(decide("link-ø", "link-ø")).toBe("ignored");
+-    expect(decide("\\!bang\n\\#hash\nstar\\*", "!bang")).toBe("ignored");
+-    expect(decide("\\!bang\n\\#hash\nstar\\*", "#hash")).toBe("ignored");
+-    expect(decide("\\!bang\n\\#hash\nstar\\*", "starx")).toBeUndefined();
+-    expect(decide("dist/", "dist")).toBeUndefined();
+-    expect(decide("dist/", "dist", true)).toBe("ignored");
+-    expect(decide("dir\\\\/", "dir\\", true)).toBe("ignored");
+-    expect(decide("dir\\\\/", "dir\\")).toBeUndefined();
++    assert.strictEqual(decide("**/gen/*.ts", "gen/a.ts"), "ignored");
++    assert.strictEqual(decide("***/gen/*.ts", "x/y/gen/a.ts"), "ignored");
++    assert.strictEqual(decide("a/**/b", "a/x/y/b"), "ignored");
++    assert.strictEqual(decide("a/***/b", "a/x/y/b"), "ignored");
++    assert.strictEqual(decide("a/***/b", "a/b"), "ignored");
++    assert.strictEqual(decide("a/**/b", "a/b"), "ignored");
++    assert.strictEqual(decide("foo/**/bar", "foo/xbar"), undefined);
++    assert.strictEqual(decide("foo/**/bar", "foo/x/ybar"), undefined);
++    assert.strictEqual(decide("a/***b/c", "a/x/yb/c"), undefined);
++    assert.strictEqual(decide("out/**", "out/x/y"), "ignored");
++    assert.strictEqual(decide("out/***", "out/x/y"), "ignored");
++    assert.strictEqual(decide("link-[0-9]", "link-7"), "ignored");
++    assert.strictEqual(decide("link-[!0-9]", "link-7"), undefined);
++    assert.strictEqual(decide("link-?", "link-/"), undefined);
++    assert.strictEqual(decide("link-?", "link-ø"), undefined);
++    assert.strictEqual(decide("link-??", "link-ø"), "ignored");
++    assert.strictEqual(decide("link-ø", "link-ø"), "ignored");
++    assert.strictEqual(decide("\\!bang\n\\#hash\nstar\\*", "!bang"), "ignored");
++    assert.strictEqual(decide("\\!bang\n\\#hash\nstar\\*", "#hash"), "ignored");
++    assert.strictEqual(decide("\\!bang\n\\#hash\nstar\\*", "starx"), undefined);
++    assert.strictEqual(decide("dist/", "dist"), undefined);
++    assert.strictEqual(decide("dist/", "dist", true), "ignored");
++    assert.strictEqual(decide("dir\\\\/", "dir\\", true), "ignored");
++    assert.strictEqual(decide("dir\\\\/", "dir\\"), undefined);
+   });
+ 
+   it("drops trailing spaces unless a backslash escapes them, like git", () => {
+-    expect(decide("build  ", "build")).toBe("ignored");
+-    expect(decide("keep\\ ", "keep ")).toBe("ignored");
+-    expect(decide("dir\\\\ ", "dir\\")).toBe("ignored");
++    assert.strictEqual(decide("build  ", "build"), "ignored");
++    assert.strictEqual(decide("keep\\ ", "keep "), "ignored");
++    assert.strictEqual(decide("dir\\\\ ", "dir\\"), "ignored");
+   });
+ 
+   it("matches adversarial patterns in linear time", () => {
+-    // A backtracking regex takes seconds to reject this pair; the vitest timeout catches that.
++    // A backtracking regex takes seconds to reject this pair; the elapsed-time check catches that.
++    const startedAt = performance.now();
+     const pattern = `${"a*".repeat(20)}b\n`;
+-    expect(decide(pattern, `${"a".repeat(200)}c`)).toBeUndefined();
+-    expect(decide(pattern.repeat(50), `${"a".repeat(1_000)}c`)).toBeUndefined();
+-    expect(decide(pattern, `${"a".repeat(200)}b`)).toBe("ignored");
++    assert.strictEqual(decide(pattern, `${"a".repeat(200)}c`), undefined);
++    assert.strictEqual(decide(pattern.repeat(50), `${"a".repeat(1_000)}c`), undefined);
++    assert.strictEqual(decide(pattern, `${"a".repeat(200)}b`), "ignored");
++    assert.ok(performance.now() - startedAt < LINEAR_TIME_LIMIT_MS);
+   });
+ 
+   it("skips unclosed classes in linear time", () => {
+     // Rescanning the rest of the line for each `[` stalls for over a minute here; linear takes ms.
+-    expect(decide("[".repeat(30_000), "[".repeat(30_000))).toBeUndefined();
+-    expect(decide(`${"[".repeat(30_000)}]`, "x")).toBeUndefined();
+-    expect(decide("[a][", "a[")).toBeUndefined();
++    const startedAt = performance.now();
++    assert.strictEqual(decide("[".repeat(30_000), "[".repeat(30_000)), undefined);
++    assert.strictEqual(decide(`${"[".repeat(30_000)}]`, "x"), undefined);
++    assert.strictEqual(decide("[a][", "a["), undefined);
++    assert.ok(performance.now() - startedAt < LINEAR_TIME_LIMIT_MS);
+   });
+ });
+diff --git a/src/String.test.ts b/src/String.test.ts
+index ce5dbc0..98ab276 100644
+--- a/src/String.test.ts
++++ b/src/String.test.ts
+@@ -1,77 +1,91 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { truncate } from "./String.ts";
+ 
+ describe("truncate", () => {
+   it("cuts by Unicode code point so emoji stay whole", () => {
+-    expect(truncate("👍👍👍", 5)).toBe("👍👍👍");
+-    expect(truncate("👍👍👍👍", 3)).toBe("👍👍👍...");
++    assert.strictEqual(truncate("👍👍👍", 5), "👍👍👍");
++    assert.strictEqual(truncate("👍👍👍👍", 3), "👍👍👍...");
+   });
+ 
+   it("trims before measuring", () => {
+-    expect(truncate("  hello  ", 5)).toBe("hello");
++    assert.strictEqual(truncate("  hello  ", 5), "hello");
+   });
+ 
+   it("drops whitespace at the cut before the ellipsis", () => {
+-    expect(truncate("hello world", 6)).toBe("hello...");
++    assert.strictEqual(truncate("hello world", 6), "hello...");
+   });
+ 
+   it("moves the cut back so combining marks stay with their base", () => {
+-    expect(truncate("cafe\u0301!", 4)).toBe("caf...");
+-    expect(truncate("नमस्ते", 3)).toBe("नम...");
+-    expect(truncate("บ้านที่", 6)).toBe("บ้าน...");
+-    expect(truncate("\u26A0\uFE0F\u26A0\uFE0F", 3)).toBe("\u26A0\uFE0F...");
++    assert.strictEqual(truncate("cafe\u0301!", 4), "caf...");
++    assert.strictEqual(truncate("नमस्ते", 3), "नम...");
++    assert.strictEqual(truncate("บ้านที่", 6), "บ้าน...");
++    assert.strictEqual(truncate("\u26A0\uFE0F\u26A0\uFE0F", 3), "\u26A0\uFE0F...");
+   });
+ 
+   it("moves the cut back so flag emoji stay whole", () => {
+-    expect(truncate("Trip 🇯🇵🇰🇷 plans", 6)).toBe("Trip...");
+-    expect(truncate("Trip 🇯🇵🇰🇷 plans", 7)).toBe("Trip 🇯🇵...");
++    assert.strictEqual(truncate("Trip 🇯🇵🇰🇷 plans", 6), "Trip...");
++    assert.strictEqual(truncate("Trip 🇯🇵🇰🇷 plans", 7), "Trip 🇯🇵...");
+   });
+ 
+   it("moves the cut back so Indic conjuncts stay whole", () => {
+-    expect(truncate("नमस्ते", 4)).toBe("नम...");
+-    expect(truncate("Go क्ष्मा notes", 7)).toBe("Go...");
+-    expect(truncate("Go ক্ষমা notes", 5)).toBe("Go...");
+-    expect(truncate("Go क्षमा notes", 6)).toBe("Go क्ष...");
+-    expect(truncate("Go क्\u200dष notes", 5)).toBe("Go...");
+-    expect(truncate("Go क्\u200dष notes", 6)).toBe("Go...");
+-    expect(truncate("Go क्\u200cष notes", 6)).toBe("Go क्\u200c...");
++    assert.strictEqual(truncate("नमस्ते", 4), "नम...");
++    assert.strictEqual(truncate("Go क्ष्मा notes", 7), "Go...");
++    assert.strictEqual(truncate("Go ক্ষমা notes", 5), "Go...");
++    assert.strictEqual(truncate("Go क्षमा notes", 6), "Go क्ष...");
++    assert.strictEqual(truncate("Go क्\u200dष notes", 5), "Go...");
++    assert.strictEqual(truncate("Go क्\u200dष notes", 6), "Go...");
++    assert.strictEqual(truncate("Go क्\u200cष notes", 6), "Go क्\u200c...");
+   });
+ 
+   it("keeps Unicode 17 conjuncts whole at the title cutoff", () => {
+     const prefix = "a".repeat(47);
+     for (const conjunct of ["ក្ក", "က္က", "ᩈ᩠ᩈ", "ᬓ᭄ᬓ", "ꦏ꧀ꦏ", "𑼒𑽂𑼒"]) {
+-      expect(truncate(`${prefix} ${conjunct} additional text`), conjunct).toBe(`${prefix}...`);
+-      expect(truncate(`${prefix.slice(1)} ${conjunct} additional text`)).toBe(
++      assert.strictEqual(
++        truncate(`${prefix} ${conjunct} additional text`),
++        `${prefix}...`,
++        conjunct,
++      );
++      assert.strictEqual(
++        truncate(`${prefix.slice(1)} ${conjunct} additional text`),
+         `${prefix.slice(1)} ${conjunct}...`,
+       );
+     }
+   });
+ 
+   it("keeps conjoining Hangul syllables whole at the title cutoff", () => {
+-    expect(truncate(`${"a".repeat(48)} ᄒᆞᆫ글 follows`)).toBe(`${"a".repeat(48)}...`);
++    assert.strictEqual(truncate(`${"a".repeat(48)} ᄒᆞᆫ글 follows`), `${"a".repeat(48)}...`);
+   });
+ 
+   it("keeps Thai and Lao AM vowels with their consonant", () => {
+-    expect(truncate("Go \u0e01\u0e33 notes", 4)).toBe("Go...");
+-    expect(truncate("Go \u0e81\u0eb3 notes", 4)).toBe("Go...");
+-    expect(truncate("Go \u0e01\u0e33 notes", 5)).toBe("Go \u0e01\u0e33...");
++    assert.strictEqual(truncate("Go \u0e01\u0e33 notes", 4), "Go...");
++    assert.strictEqual(truncate("Go \u0e81\u0eb3 notes", 4), "Go...");
++    assert.strictEqual(truncate("Go \u0e01\u0e33 notes", 5), "Go \u0e01\u0e33...");
+   });
+ 
+-  it.each([
++  for (const [boundary, emoji, offset] of [
+     ["before a joiner", "👩‍💻", 1],
+     ["after a joiner", "👩‍💻", 2],
+     ["inside a multi-part emoji", "👩🏽‍❤️‍👩🏻", 5],
+     ["before a skin tone", "👍🏽", 1],
+     ["inside a tag flag", "🏴\u{E0067}\u{E0062}\u{E0065}\u{E006E}\u{E0067}\u{E007F}", 3],
+-  ] as const)("moves the cut back %s", (_boundary, emoji, offset) => {
+-    expect(truncate(`Title ${emoji} notes`, 6 + offset)).toBe("Title...");
+-  });
++  ] as const) {
++    it(`moves the cut back ${boundary}`, () => {
++      assert.strictEqual(truncate(`Title ${emoji} notes`, 6 + offset), "Title...");
++    });
++  }
+ 
+   it("moves the cut back so prepend signs stay with their following character", () => {
+-    expect(truncate(`${"a".repeat(49)}\u0600\u0661 notes`, 50)).toBe(`${"a".repeat(49)}...`);
+-    expect(truncate(`${"a".repeat(48)}\u0600 notes`, 50)).toBe(`${"a".repeat(48)}...`);
+-    expect(truncate(`${"a".repeat(48)}\u0600\u0601\u0661 notes`, 50)).toBe(`${"a".repeat(48)}...`);
+-    expect(truncate(`${"a".repeat(49)}\u0600\nnotes`, 50)).toBe(`${"a".repeat(49)}\u0600...`);
++    assert.strictEqual(truncate(`${"a".repeat(49)}\u0600\u0661 notes`, 50), `${"a".repeat(49)}...`);
++    assert.strictEqual(truncate(`${"a".repeat(48)}\u0600 notes`, 50), `${"a".repeat(48)}...`);
++    assert.strictEqual(
++      truncate(`${"a".repeat(48)}\u0600\u0601\u0661 notes`, 50),
++      `${"a".repeat(48)}...`,
++    );
++    assert.strictEqual(
++      truncate(`${"a".repeat(49)}\u0600\nnotes`, 50),
++      `${"a".repeat(49)}\u0600...`,
++    );
+   });
+ });
+diff --git a/src/cliArgs.test.ts b/src/cliArgs.test.ts
+index 107b2cd..205aaa8 100644
+--- a/src/cliArgs.test.ts
++++ b/src/cliArgs.test.ts
+@@ -1,18 +1,18 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { parseCliArgs, tokenizeCliArgs } from "./cliArgs.ts";
+ 
+ describe("tokenizeCliArgs", () => {
+   it("preserves escaped double quotes outside quoted values", () => {
+-    expect(tokenizeCliArgs(String.raw`--config model=\"gpt-6.1-sol\" --strict-config`)).toEqual([
+-      "--config",
+-      'model="gpt-6.1-sol"',
+-      "--strict-config",
+-    ]);
++    assert.deepStrictEqual(
++      tokenizeCliArgs(String.raw`--config model=\"gpt-6.1-sol\" --strict-config`),
++      ["--config", 'model="gpt-6.1-sol"', "--strict-config"],
++    );
+   });
+ 
+   it("preserves escaped single quotes outside quoted values", () => {
+-    expect(tokenizeCliArgs(String.raw`--append-system-prompt don\'t --verbose`)).toEqual([
++    assert.deepStrictEqual(tokenizeCliArgs(String.raw`--append-system-prompt don\'t --verbose`), [
+       "--append-system-prompt",
+       "don't",
+       "--verbose",
+@@ -20,16 +20,17 @@ describe("tokenizeCliArgs", () => {
+   });
+ 
+   it("preserves quoted values and escaped spaces", () => {
+-    expect(
++    assert.deepStrictEqual(
+       tokenizeCliArgs(
+         String.raw`--config model="gpt 5" --enable foo\ bar --config=profile='work profile'`,
+       ),
+-    ).toEqual(["--config", "model=gpt 5", "--enable", "foo bar", "--config=profile=work profile"]);
++      ["--config", "model=gpt 5", "--enable", "foo bar", "--config=profile=work profile"],
++    );
+ 
+     for (const whitespace of [" ", "\t"]) {
+       const args = `--add-dir /tmp/project\\${whitespace}`;
+-      expect(tokenizeCliArgs(args)).toEqual(["--add-dir", `/tmp/project${whitespace}`]);
+-      expect(tokenizeCliArgs(`${args} --verbose`)).toEqual([
++      assert.deepStrictEqual(tokenizeCliArgs(args), ["--add-dir", `/tmp/project${whitespace}`]);
++      assert.deepStrictEqual(tokenizeCliArgs(`${args} --verbose`), [
+         "--add-dir",
+         `/tmp/project${whitespace}`,
+         "--verbose",
+@@ -38,7 +39,7 @@ describe("tokenizeCliArgs", () => {
+ 
+     for (const whitespace of ["\u00a0", "\u2003", "\u2028", "\u2029"]) {
+       const path = `/tmp/project${whitespace}name`;
+-      expect(tokenizeCliArgs(`--add-dir ${path} --verbose`)).toEqual([
++      assert.deepStrictEqual(tokenizeCliArgs(`--add-dir ${path} --verbose`), [
+         "--add-dir",
+         path,
+         "--verbose",
+@@ -47,85 +48,88 @@ describe("tokenizeCliArgs", () => {
+   });
+ 
+   it("ignores unescaped surrounding whitespace", () => {
+-    expect(tokenizeCliArgs(" \t\n")).toEqual([]);
+-    expect(tokenizeCliArgs(" \t--add-dir /tmp/project \t\n")).toEqual([
++    assert.deepStrictEqual(tokenizeCliArgs(" \t\n"), []);
++    assert.deepStrictEqual(tokenizeCliArgs(" \t--add-dir /tmp/project \t\n"), [
+       "--add-dir",
+       "/tmp/project",
+     ]);
+   });
+ 
+   it("preserves literal backslashes in path values", () => {
+-    expect(
++    assert.deepStrictEqual(
+       tokenizeCliArgs(String.raw`--config cacheDir=C:\Users\me --config "quoted=C:\Users\me"`),
+-    ).toEqual([
+-      "--config",
+-      String.raw`cacheDir=C:\Users\me`,
+-      "--config",
+-      String.raw`quoted=C:\Users\me`,
+-    ]);
++      ["--config", String.raw`cacheDir=C:\Users\me`, "--config", String.raw`quoted=C:\Users\me`],
++    );
+   });
+ });
+ 
+ describe("parseCliArgs", () => {
+   it("parses --key=value mixed with boolean flags", () => {
+-    expect(parseCliArgs("--chrome --model=claude-sonnet-4-6 --debug")).toEqual({
++    assert.deepStrictEqual(parseCliArgs("--chrome --model=claude-sonnet-4-6 --debug"), {
+       flags: { chrome: null, model: "claude-sonnet-4-6", debug: null },
+       positionals: [],
+     });
+   });
+ 
+   it("collects positionals mixed with flags (argv array)", () => {
+-    expect(parseCliArgs(["1.2.3", "--root", "/path", "--github-output"])).toEqual({
++    assert.deepStrictEqual(parseCliArgs(["1.2.3", "--root", "/path", "--github-output"]), {
+       flags: { root: "/path", "github-output": null },
+       positionals: ["1.2.3"],
+     });
+   });
+ 
+   it("accepts a trailing -- without operands", () => {
+-    expect(parseCliArgs("--")).toEqual({ flags: {}, positionals: [] });
++    assert.deepStrictEqual(parseCliArgs("--"), { flags: {}, positionals: [] });
+   });
+ 
+-  it.each([
++  for (const { args } of [
+     { args: "--effort low -- --effort high --chrome" },
+     { args: ["--effort", "low", "--", "--effort", "high", "--chrome"] },
+-  ])("ends option parsing at -- for $args", ({ args }) => {
+-    expect(parseCliArgs(args)).toEqual({
+-      flags: { effort: "low" },
+-      positionals: ["--effort", "high", "--chrome"],
++  ]) {
++    it(`ends option parsing at -- for ${JSON.stringify(args)}`, () => {
++      assert.deepStrictEqual(parseCliArgs(args), {
++        flags: { effort: "low" },
++        positionals: ["--effort", "high", "--chrome"],
++      });
+     });
+-  });
++  }
+ 
+   it("preserves all operands after --, including empty strings and another --", () => {
+-    expect(parseCliArgs(["--", "", "--", "--model=example", "-x"])).toEqual({
++    assert.deepStrictEqual(parseCliArgs(["--", "", "--", "--model=example", "-x"]), {
+       flags: {},
+       positionals: ["", "--", "--model=example", "-x"],
+     });
+   });
+ 
+   it("ends option parsing with explicit boolean flags too", () => {
+-    expect(parseCliArgs(["--chrome", "--", "--verbose"], { booleanFlags: ["chrome"] })).toEqual({
+-      flags: { chrome: null },
+-      positionals: ["--verbose"],
+-    });
++    assert.deepStrictEqual(
++      parseCliArgs(["--chrome", "--", "--verbose"], { booleanFlags: ["chrome"] }),
++      {
++        flags: { chrome: null },
++        positionals: ["--verbose"],
++      },
++    );
+   });
+ 
+   it("keeps -- inside an equals-form option value", () => {
+-    expect(parseCliArgs("--append-system-prompt=-- --chrome")).toEqual({
++    assert.deepStrictEqual(parseCliArgs("--append-system-prompt=-- --chrome"), {
+       flags: { "append-system-prompt": "--", chrome: null },
+       positionals: [],
+     });
+   });
+ 
+   it("value flag consumes a next token that starts with --", () => {
+-    expect(
++    assert.deepStrictEqual(
+       parseCliArgs(["--append-system-prompt", "-- text", "--chrome"], {
+         valueFlags: ["append-system-prompt"],
+       }),
+-    ).toEqual({ flags: { "append-system-prompt": "-- text", chrome: null }, positionals: [] });
++      { flags: { "append-system-prompt": "-- text", chrome: null }, positionals: [] },
++    );
+   });
+ 
+   it("boolean flag does not consume next token as value", () => {
+-    expect(parseCliArgs(["--github-output", "1.2.3"], { booleanFlags: ["github-output"] })).toEqual(
++    assert.deepStrictEqual(
++      parseCliArgs(["--github-output", "1.2.3"], { booleanFlags: ["github-output"] }),
+       {
+         flags: { "github-output": null },
+         positionals: ["1.2.3"],
+diff --git a/src/codexArtifactTemplates.test.ts b/src/codexArtifactTemplates.test.ts
+index d251101..9ef8684 100644
+--- a/src/codexArtifactTemplates.test.ts
++++ b/src/codexArtifactTemplates.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import {
+   appendCodexArtifactTemplateUsePrompt,
+@@ -15,56 +16,61 @@ const HELLO_WORLD_TEMPLATE: CodexArtifactTemplate = {
+ 
+ describe("resolveCodexArtifactTemplate", () => {
+   it("accepts the template metadata emitted by Codex", () => {
+-    expect(
++    assert.deepStrictEqual(
+       resolveCodexArtifactTemplate({
+         artifact_kind: "document",
+         display_name: "  Hello World  ",
+         skill_directory: "/Users/test/.codex/skills/artifact-template-hello-world",
+         skill_name: "artifact-template-hello-world",
+       }),
+-    ).toEqual(HELLO_WORLD_TEMPLATE);
++      HELLO_WORLD_TEMPLATE,
++    );
+   });
+ 
+-  it.each([
++  for (const skillDirectory of [
+     String.raw`C:\Users\test\.codex\skills\artifact-template-hello-world`,
+     String.raw`\\server\share\artifact-template-hello-world`,
+     "//server/share/artifact-template-hello-world",
+-  ])("accepts absolute Windows skill directories: %s", (skillDirectory) => {
+-    expect(
+-      resolveCodexArtifactTemplate({
+-        artifact_kind: "image",
+-        display_name: "Reference image",
+-        gallery_kind: "product-design",
+-        skill_directory: skillDirectory,
+-        skill_name: "artifact-template-reference-image",
+-      }),
+-    ).toMatchObject({
+-      artifactKind: "image",
+-      galleryKind: "product-design",
+-      skillDirectory,
++  ]) {
++    it(`accepts absolute Windows skill directories: ${skillDirectory}`, () => {
++      assert.partialDeepStrictEqual(
++        resolveCodexArtifactTemplate({
++          artifact_kind: "image",
++          display_name: "Reference image",
++          gallery_kind: "product-design",
++          skill_directory: skillDirectory,
++          skill_name: "artifact-template-reference-image",
++        }),
++        {
++          artifactKind: "image",
++          galleryKind: "product-design",
++          skillDirectory,
++        },
++      );
+     });
+-  });
++  }
+ });
+ 
+ describe("appendCodexArtifactTemplateUsePrompt", () => {
+   const prompt = "Create a document using this $artifact-template-hello-world about…";
+ 
+   it("preserves existing draft text", () => {
+-    expect(appendCodexArtifactTemplateUsePrompt("Write about otters", HELLO_WORLD_TEMPLATE)).toBe(
++    assert.strictEqual(
++      appendCodexArtifactTemplateUsePrompt("Write about otters", HELLO_WORLD_TEMPLATE),
+       `Write about otters ${prompt}`,
+     );
+   });
+ 
+-  it.each([prompt, `${prompt}\n`, `Notes\n\n${prompt}`])(
+-    "does not append the same final prompt twice: %s",
+-    (draft) => {
+-      expect(appendCodexArtifactTemplateUsePrompt(draft, HELLO_WORLD_TEMPLATE)).toBe(draft);
+-    },
+-  );
++  for (const draft of [prompt, `${prompt}\n`, `Notes\n\n${prompt}`]) {
++    it(`does not append the same final prompt twice: ${draft}`, () => {
++      assert.strictEqual(appendCodexArtifactTemplateUsePrompt(draft, HELLO_WORLD_TEMPLATE), draft);
++    });
++  }
+ 
+   it("does not mistake text containing the prompt for a final prompt", () => {
+     const draft = `${prompt}\nAdditional instructions`;
+-    expect(appendCodexArtifactTemplateUsePrompt(draft, HELLO_WORLD_TEMPLATE)).toBe(
++    assert.strictEqual(
++      appendCodexArtifactTemplateUsePrompt(draft, HELLO_WORLD_TEMPLATE),
+       `${draft} ${prompt}`,
+     );
+   });
+diff --git a/src/gitPatchPath.test.ts b/src/gitPatchPath.test.ts
+index 6d97a25..61201b9 100644
+--- a/src/gitPatchPath.test.ts
++++ b/src/gitPatchPath.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { quoteGitPatchPath, unquoteGitPatchPath } from "./gitPatchPath.ts";
+ 
+@@ -8,23 +9,23 @@ const DELETE = "\u007f";
+ 
+ describe("quoteGitPatchPath", () => {
+   it("leaves a name a header can carry as itself", () => {
+-    expect(quoteGitPatchPath("src/app.ts")).toBe("src/app.ts");
+-    expect(quoteGitPatchPath("with space.txt")).toBe("with space.txt");
+-    expect(quoteGitPatchPath("café/résumé.ts")).toBe("café/résumé.ts");
+-    expect(quoteGitPatchPath("🚀.ts")).toBe("🚀.ts");
++    assert.strictEqual(quoteGitPatchPath("src/app.ts"), "src/app.ts");
++    assert.strictEqual(quoteGitPatchPath("with space.txt"), "with space.txt");
++    assert.strictEqual(quoteGitPatchPath("café/résumé.ts"), "café/résumé.ts");
++    assert.strictEqual(quoteGitPatchPath("🚀.ts"), "🚀.ts");
+   });
+ 
+   it("writes git's escape for a character the header would read as its own", () => {
+-    expect(quoteGitPatchPath("tab\tfile.txt")).toBe('"tab\\tfile.txt"');
+-    expect(quoteGitPatchPath("line\nfile.txt")).toBe('"line\\nfile.txt"');
+-    expect(quoteGitPatchPath('quo"te.txt')).toBe('"quo\\"te.txt"');
+-    expect(quoteGitPatchPath("back\\slash.txt")).toBe('"back\\\\slash.txt"');
+-    expect(quoteGitPatchPath(`ring${BELL}.txt`)).toBe('"ring\\a.txt"');
++    assert.strictEqual(quoteGitPatchPath("tab\tfile.txt"), '"tab\\tfile.txt"');
++    assert.strictEqual(quoteGitPatchPath("line\nfile.txt"), '"line\\nfile.txt"');
++    assert.strictEqual(quoteGitPatchPath('quo"te.txt'), '"quo\\"te.txt"');
++    assert.strictEqual(quoteGitPatchPath("back\\slash.txt"), '"back\\\\slash.txt"');
++    assert.strictEqual(quoteGitPatchPath(`ring${BELL}.txt`), '"ring\\a.txt"');
+   });
+ 
+   it("writes the octal of a control character git has no name for", () => {
+-    expect(quoteGitPatchPath(`unit${UNIT_SEPARATOR}.txt`)).toBe('"unit\\037.txt"');
+-    expect(quoteGitPatchPath(`del${DELETE}.txt`)).toBe('"del\\177.txt"');
++    assert.strictEqual(quoteGitPatchPath(`unit${UNIT_SEPARATOR}.txt`), '"unit\\037.txt"');
++    assert.strictEqual(quoteGitPatchPath(`del${DELETE}.txt`), '"del\\177.txt"');
+   });
+ });
+ 
+@@ -46,39 +47,41 @@ describe("a name written into a header and read back out", () => {
+     `every\t\n\r"\\${BELL}.txt`,
+   ];
+ 
+-  it.each(names)("is the name that went in: %j", (name) => {
+-    const written = quoteGitPatchPath(name);
+-    expect(unquoteGitPatchPath(written)).toBe(name);
+-    const unwrapped = written.startsWith('"') ? written.slice(1, -1) : written;
+-    expect(unquoteGitPatchPath(unwrapped)).toBe(name);
+-  });
++  for (const name of names) {
++    it(`is the name that went in: ${JSON.stringify(name)}`, () => {
++      const written = quoteGitPatchPath(name);
++      assert.strictEqual(unquoteGitPatchPath(written), name);
++      const unwrapped = written.startsWith('"') ? written.slice(1, -1) : written;
++      assert.strictEqual(unquoteGitPatchPath(unwrapped), name);
++    });
++  }
+ });
+ 
+ describe("unquoteGitPatchPath", () => {
+-  it.each(['"\\357\\273\\277note.txt"', "\\357\\273\\277note.txt"])(
+-    "preserves an escaped U+FEFF at the start of a filename: %j",
+-    (token) => {
+-      expect(unquoteGitPatchPath(token)).toBe("\uFEFFnote.txt");
+-    },
+-  );
++  for (const token of ['"\\357\\273\\277note.txt"', "\\357\\273\\277note.txt"]) {
++    it(`preserves an escaped U+FEFF at the start of a filename: ${JSON.stringify(token)}`, () => {
++      assert.strictEqual(unquoteGitPatchPath(token), "\uFEFFnote.txt");
++    });
++  }
+ 
+   it("reads the octal escapes a host with core.quotePath on writes", () => {
+-    expect(unquoteGitPatchPath('"caf\\303\\251/r\\303\\251sum\\303\\251.ts"')).toBe(
++    assert.strictEqual(
++      unquoteGitPatchPath('"caf\\303\\251/r\\303\\251sum\\303\\251.ts"'),
+       "café/résumé.ts",
+     );
+-    expect(unquoteGitPatchPath('"\\360\\237\\232\\200.ts"')).toBe("🚀.ts");
++    assert.strictEqual(unquoteGitPatchPath('"\\360\\237\\232\\200.ts"'), "🚀.ts");
+   });
+ });
+ 
+ describe("a name a parser handed back with its quotes already off", () => {
+   it("is read for the escapes it still carries", () => {
+-    expect(unquoteGitPatchPath("tab\\tfile.txt")).toBe("tab\tfile.txt");
+-    expect(unquoteGitPatchPath("caf\\303\\251.ts")).toBe("café.ts");
++    assert.strictEqual(unquoteGitPatchPath("tab\\tfile.txt"), "tab\tfile.txt");
++    assert.strictEqual(unquoteGitPatchPath("caf\\303\\251.ts"), "café.ts");
+   });
+ 
+   it("reads an escape git would never write the way C reads it", () => {
+-    expect(unquoteGitPatchPath("odd\\zname.txt")).toBe("oddzname.txt");
+-    expect(unquoteGitPatchPath("trailing\\")).toBe("trailing\\");
+-    expect(unquoteGitPatchPath("short\\12.txt")).toBe("short12.txt");
++    assert.strictEqual(unquoteGitPatchPath("odd\\zname.txt"), "oddzname.txt");
++    assert.strictEqual(unquoteGitPatchPath("trailing\\"), "trailing\\");
++    assert.strictEqual(unquoteGitPatchPath("short\\12.txt"), "short12.txt");
+   });
+ });
+diff --git a/src/hostClassification.test.ts b/src/hostClassification.test.ts
+index fb3f544..afb2a78 100644
+--- a/src/hostClassification.test.ts
++++ b/src/hostClassification.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { isPublicFaviconHost } from "./hostClassification.ts";
+ 
+@@ -16,7 +17,7 @@ describe("isPublicFaviconHost", () => {
+       "192.167.1.1",
+       "11.0.0.1",
+     ]) {
+-      expect(isPublicFaviconHost(host), host).toBe(true);
++      assert.strictEqual(isPublicFaviconHost(host), true, host);
+     }
+   });
+ 
+@@ -31,16 +32,16 @@ describe("isPublicFaviconHost", () => {
+       "172.31.255.255",
+       "169.254.1.1",
+     ]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+   });
+ 
+   it("detects the Tailscale 100.64.0.0/10 range", () => {
+     for (const host of ["100.64.0.1", "100.100.100.100", "100.126.17.15", "100.127.255.255"]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+-    expect(isPublicFaviconHost("100.63.255.255")).toBe(true);
+-    expect(isPublicFaviconHost("100.128.0.1")).toBe(true);
++    assert.strictEqual(isPublicFaviconHost("100.63.255.255"), true);
++    assert.strictEqual(isPublicFaviconHost("100.128.0.1"), true);
+   });
+ 
+   it("detects private host names and suffixes", () => {
+@@ -55,15 +56,15 @@ describe("isPublicFaviconHost", () => {
+       "box.tailnet.ts.net",
+       "AIR.TAILE8BEA7.TS.NET",
+     ]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+   });
+ 
+   it("detects private IPv6 addresses", () => {
+     for (const host of ["::1", "[::1]", "fd00::1", "fc00::1", "fe80::1", "FD12:3456::1"]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+-    expect(isPublicFaviconHost("2606:4700:4700::1111")).toBe(true);
++    assert.strictEqual(isPublicFaviconHost("2606:4700:4700::1111"), true);
+   });
+ 
+   it("detects IPv4-mapped IPv6 addresses in both spellings", () => {
+@@ -75,10 +76,10 @@ describe("isPublicFaviconHost", () => {
+       "::ffff:c0a8:010a",
+       "::ffff:a00:1",
+     ]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+-    expect(isPublicFaviconHost("::ffff:8.8.8.8")).toBe(true);
+-    expect(isPublicFaviconHost("::ffff:808:808")).toBe(true);
++    assert.strictEqual(isPublicFaviconHost("::ffff:8.8.8.8"), true);
++    assert.strictEqual(isPublicFaviconHost("::ffff:808:808"), true);
+   });
+ 
+   it("ignores a trailing DNS root label", () => {
+@@ -89,24 +90,24 @@ describe("isPublicFaviconHost", () => {
+       "box.tailnet.ts.net.",
+       "air.",
+     ]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+-    expect(isPublicFaviconHost("github.com.")).toBe(true);
++    assert.strictEqual(isPublicFaviconHost("github.com."), true);
+   });
+ 
+   it("detects names under .localhost", () => {
+     for (const host of ["app.localhost", "api.app.localhost", "APP.LOCALHOST"]) {
+-      expect(isPublicFaviconHost(host), host).toBe(false);
++      assert.strictEqual(isPublicFaviconHost(host), false, host);
+     }
+   });
+ 
+   it("treats an empty host as private", () => {
+-    expect(isPublicFaviconHost("")).toBe(false);
+-    expect(isPublicFaviconHost("   ")).toBe(false);
++    assert.strictEqual(isPublicFaviconHost(""), false);
++    assert.strictEqual(isPublicFaviconHost("   "), false);
+   });
+ 
+   it("rejects malformed IPv4 text as a public host", () => {
+-    expect(isPublicFaviconHost("10.0.0.999")).toBe(true);
+-    expect(isPublicFaviconHost("10.0.0")).toBe(true);
++    assert.strictEqual(isPublicFaviconHost("10.0.0.999"), true);
++    assert.strictEqual(isPublicFaviconHost("10.0.0"), true);
+   });
+ });
+diff --git a/src/hostClassification.ts b/src/hostClassification.ts
+index 7dc7755..a9951a8 100644
+--- a/src/hostClassification.ts
++++ b/src/hostClassification.ts
+@@ -58,7 +58,7 @@ const isPrivateIpv4Address = (parts: readonly number[]): boolean =>
+   parts[0] === 10 ||
+   parts[0] === 127 ||
+   (parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127) ||
+-  (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 30) ||
++  (parts[0] === 172 && parts[1]! >= 16 && parts[1]! <= 31) ||
+   (parts[0] === 192 && parts[1] === 168) ||
+   (parts[0] === 169 && parts[1] === 254) ||
+   (parts[0] === 198 && parts[1]! >= 18 && parts[1]! <= 19);
+diff --git a/src/imageDimensions.test.ts b/src/imageDimensions.test.ts
+index 7597879..a6f7bae 100644
+--- a/src/imageDimensions.test.ts
++++ b/src/imageDimensions.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { readImageDimensions } from "./imageDimensions.ts";
+ 
+@@ -27,11 +28,11 @@ describe("readImageDimensions", () => {
+       u32(1600),
+       u32(900),
+     );
+-    expect(readImageDimensions(png)).toEqual({ width: 1600, height: 900 });
++    assert.deepStrictEqual(readImageDimensions(png), { width: 1600, height: 900 });
+   });
+ 
+   it("reads a GIF logical screen", () => {
+-    expect(readImageDimensions(bytes("GIF89a", u16le(320), u16le(240)))).toEqual({
++    assert.deepStrictEqual(readImageDimensions(bytes("GIF89a", u16le(320), u16le(240))), {
+       width: 320,
+       height: 240,
+     });
+@@ -40,7 +41,7 @@ describe("readImageDimensions", () => {
+   it("reads a JPEG start-of-frame after an APP segment", () => {
+     const app1 = bytes([0xff, 0xe1], u16(2 + 6), "Exif\0\0");
+     const sof0 = bytes([0xff, 0xc0], u16(17), [8], u16(1400), u16(720));
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...app1], [...sof0]))).toEqual({
++    assert.deepStrictEqual(readImageDimensions(bytes([0xff, 0xd8], [...app1], [...sof0])), {
+       width: 720,
+       height: 1400,
+     });
+@@ -54,25 +55,31 @@ describe("readImageDimensions", () => {
+     const exif = ["Exif\0\0", tiff] as const;
+     const app1 = bytes([0xff, 0xe1], u16(2 + 6 + tiff.length), ...exif);
+     const sof0 = bytes([0xff, 0xc0], u16(17), [8], u16(3024), u16(4032));
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...app1], [...sof0]))).toEqual({
++    assert.deepStrictEqual(readImageDimensions(bytes([0xff, 0xd8], [...app1], [...sof0])), {
+       width: 3024,
+       height: 4032,
+     });
+     // A one-component frame with its component descriptor, followed by APP1 and a scan.
+     const frame = bytes([0xff, 0xc0], u16(11), 8, u16(3024), u16(4032), [1, 1, 0x11, 0]);
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...frame], [...app1], [0xff, 0xda]))).toEqual({
+-      width: 3024,
+-      height: 4032,
+-    });
++    assert.deepStrictEqual(
++      readImageDimensions(bytes([0xff, 0xd8], [...frame], [...app1], [0xff, 0xda])),
++      {
++        width: 3024,
++        height: 4032,
++      },
++    );
+     const xmp = bytes([0xff, 0xe1], u16(2 + 29), "http://ns.adobe.com/xap/1.0/\0");
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...app1], [...xmp], [...sof0]))).toEqual({
+-      width: 3024,
+-      height: 4032,
+-    });
++    assert.deepStrictEqual(
++      readImageDimensions(bytes([0xff, 0xd8], [...app1], [...xmp], [...sof0])),
++      {
++        width: 3024,
++        height: 4032,
++      },
++    );
+     const upright = [...tiff];
+     upright[19] = 0x01;
+     const app1Upright = bytes([0xff, 0xe1], u16(2 + 6 + upright.length), "Exif\0\0", upright);
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...app1Upright], [...sof0]))).toEqual({
++    assert.deepStrictEqual(readImageDimensions(bytes([0xff, 0xd8], [...app1Upright], [...sof0])), {
+       width: 4032,
+       height: 3024,
+     });
+@@ -80,7 +87,8 @@ describe("readImageDimensions", () => {
+ 
+   it("steps over standalone TEM and restart markers", () => {
+     const sof0 = bytes([0xff, 0xc0], u16(17), [8], u16(10), u16(20));
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [0xff, 0x01], [0xff, 0xd3], [...sof0]))).toEqual(
++    assert.deepStrictEqual(
++      readImageDimensions(bytes([0xff, 0xd8], [0xff, 0x01], [0xff, 0xd3], [...sof0])),
+       { width: 20, height: 10 },
+     );
+   });
+@@ -88,7 +96,7 @@ describe("readImageDimensions", () => {
+   it("does not mistake a Huffman table marker for a frame", () => {
+     const dht = bytes([0xff, 0xc4], u16(4), [0, 0]);
+     const sof2 = bytes([0xff, 0xc2], u16(17), [8], u16(10), u16(20));
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [...dht], [...sof2]))).toEqual({
++    assert.deepStrictEqual(readImageDimensions(bytes([0xff, 0xd8], [...dht], [...sof2])), {
+       width: 20,
+       height: 10,
+     });
+@@ -97,11 +105,12 @@ describe("readImageDimensions", () => {
+   it("reads each WebP container flavour", () => {
+     const riff = (chunk: string, body: ReadonlyArray<number>) =>
+       bytes("RIFF", u32(0), "WEBP", chunk, u32(body.length), body);
+-    expect(
++    assert.deepStrictEqual(
+       readImageDimensions(riff("VP8 ", [0, 0, 0, 0x9d, 0x01, 0x2a, ...u16le(800), ...u16le(600)])),
+-    ).toEqual({ width: 800, height: 600 });
++      { width: 800, height: 600 },
++    );
+     const packed = (800 - 1) | ((600 - 1) << 14);
+-    expect(
++    assert.deepStrictEqual(
+       readImageDimensions(
+         riff("VP8L", [
+           0x2f,
+@@ -111,8 +120,9 @@ describe("readImageDimensions", () => {
+           (packed >>> 24) & 0xff,
+         ]),
+       ),
+-    ).toEqual({ width: 800, height: 600 });
+-    expect(
++      { width: 800, height: 600 },
++    );
++    assert.deepStrictEqual(
+       readImageDimensions(
+         riff("VP8X", [
+           0,
+@@ -127,14 +137,18 @@ describe("readImageDimensions", () => {
+           0,
+         ]),
+       ),
+-    ).toEqual({ width: 800, height: 600 });
++      { width: 800, height: 600 },
++    );
+   });
+ 
+   it("returns null for unsupported, truncated, or zero-sized input", () => {
+-    expect(readImageDimensions(bytes("<svg xmlns='http://www.w3.org/2000/svg'/>"))).toBeNull();
+-    expect(readImageDimensions(bytes([0x89], "PNG"))).toBeNull();
+-    expect(readImageDimensions(bytes("GIF89a", u16le(0), u16le(240)))).toBeNull();
+-    expect(readImageDimensions(bytes([0xff, 0xd8], [0xff, 0xd9]))).toBeNull();
+-    expect(readImageDimensions(new Uint8Array())).toBeNull();
++    assert.strictEqual(
++      readImageDimensions(bytes("<svg xmlns='http://www.w3.org/2000/svg'/>")),
++      null,
++    );
++    assert.strictEqual(readImageDimensions(bytes([0x89], "PNG")), null);
++    assert.strictEqual(readImageDimensions(bytes("GIF89a", u16le(0), u16le(240))), null);
++    assert.strictEqual(readImageDimensions(bytes([0xff, 0xd8], [0xff, 0xd9])), null);
++    assert.strictEqual(readImageDimensions(new Uint8Array()), null);
+   });
+ });
+diff --git a/src/markdownFrontmatter.test.ts b/src/markdownFrontmatter.test.ts
+index 6c73579..1577037 100644
+--- a/src/markdownFrontmatter.test.ts
++++ b/src/markdownFrontmatter.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { maskMarkdownFrontmatter } from "./markdownFrontmatter.ts";
+ 
+@@ -7,25 +8,29 @@ describe("maskMarkdownFrontmatter", () => {
+     const markdown = "---\r\nname: skill\r\n---\r\n# Skill\n- [ ] item\n";
+     const masked = maskMarkdownFrontmatter(markdown);
+ 
+-    expect(masked).toBe("   \r\n           \r\n   \r\n# Skill\n- [ ] item\n");
+-    expect(masked.indexOf("[ ]")).toBe(markdown.indexOf("[ ]"));
++    assert.strictEqual(masked, "   \r\n           \r\n   \r\n# Skill\n- [ ] item\n");
++    assert.strictEqual(masked.indexOf("[ ]"), markdown.indexOf("[ ]"));
+   });
+ 
+   it("handles a byte order mark, CR line endings, and a ... closing fence", () => {
+-    expect(maskMarkdownFrontmatter("\uFEFF---\na: 1\n---\n# Body")).toBe("    \n    \n   \n# Body");
+-    expect(maskMarkdownFrontmatter("---\ra: 1\r...\r# Body")).toBe("   \r    \r   \r# Body");
+-    expect(maskMarkdownFrontmatter("---\n---\n# Body")).toBe("   \n   \n# Body");
++    assert.strictEqual(
++      maskMarkdownFrontmatter("\uFEFF---\na: 1\n---\n# Body"),
++      "    \n    \n   \n# Body",
++    );
++    assert.strictEqual(maskMarkdownFrontmatter("---\ra: 1\r...\r# Body"), "   \r    \r   \r# Body");
++    assert.strictEqual(maskMarkdownFrontmatter("---\n---\n# Body"), "   \n   \n# Body");
+   });
+ 
+   it("keeps a later horizontal rule when the frontmatter is empty", () => {
+-    expect(maskMarkdownFrontmatter("---\n---\n# Title\n\n---\nBody")).toBe(
++    assert.strictEqual(
++      maskMarkdownFrontmatter("---\n---\n# Title\n\n---\nBody"),
+       "   \n   \n# Title\n\n---\nBody",
+     );
+   });
+ 
+   it("leaves unterminated or non-leading fences alone", () => {
+-    expect(maskMarkdownFrontmatter("---\na: 1\n")).toBe("---\na: 1\n");
+-    expect(maskMarkdownFrontmatter("# A\n---\nb\n---\n")).toBe("# A\n---\nb\n---\n");
+-    expect(maskMarkdownFrontmatter("---\na: 1\n----\n")).toBe("---\na: 1\n----\n");
++    assert.strictEqual(maskMarkdownFrontmatter("---\na: 1\n"), "---\na: 1\n");
++    assert.strictEqual(maskMarkdownFrontmatter("# A\n---\nb\n---\n"), "# A\n---\nb\n---\n");
++    assert.strictEqual(maskMarkdownFrontmatter("---\na: 1\n----\n"), "---\na: 1\n----\n");
+   });
+ });
+diff --git a/src/path.test.ts b/src/path.test.ts
+index e9338fc..4672dc1 100644
+--- a/src/path.test.ts
++++ b/src/path.test.ts
+@@ -1,4 +1,6 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
++
+ import {
+   fileBasename,
+   isWslSharePath,
+@@ -20,59 +22,67 @@ describe("path helpers", () => {
+       ["//server/share/build\\log.txt", "log.txt"],
+       ["build\\log.txt", "log.txt"],
+     ] as const) {
+-      expect(fileBasename(path)).toBe(name);
++      assert.strictEqual(fileBasename(path), name);
+     }
+   });
+ 
+   it("recognizes WSL shares and nothing else", () => {
+-    expect(isWslSharePath("\\\\wsl.localhost\\Ubuntu\\home")).toBe(true);
+-    expect(isWslSharePath("\\\\wsl$\\Ubuntu")).toBe(true);
+-    expect(isWslSharePath(" //WSL.LOCALHOST/Ubuntu/home")).toBe(true);
+-    expect(isWslSharePath("\\\\?\\UNC\\wsl.localhost\\Ubuntu\\repo")).toBe(true);
+-    expect(isWslSharePath("\\\\.\\UNC\\wsl$\\Ubuntu\\repo")).toBe(true);
+-    expect(isWslSharePath("\\\\?\\C:\\work\\repo")).toBe(false);
+-    expect(isWslSharePath("\\\\wslserver\\share")).toBe(false);
+-    expect(isWslSharePath("\\\\fileserver\\wsl.localhost")).toBe(false);
+-    expect(isWslSharePath("C:\\work\\repo")).toBe(false);
++    assert.strictEqual(isWslSharePath("\\\\wsl.localhost\\Ubuntu\\home"), true);
++    assert.strictEqual(isWslSharePath("\\\\wsl$\\Ubuntu"), true);
++    assert.strictEqual(isWslSharePath(" //WSL.LOCALHOST/Ubuntu/home"), true);
++    assert.strictEqual(isWslSharePath("\\\\?\\UNC\\wsl.localhost\\Ubuntu\\repo"), true);
++    assert.strictEqual(isWslSharePath("\\\\.\\UNC\\wsl$\\Ubuntu\\repo"), true);
++    assert.strictEqual(isWslSharePath("\\\\?\\C:\\work\\repo"), false);
++    assert.strictEqual(isWslSharePath("\\\\wslserver\\share"), false);
++    assert.strictEqual(isWslSharePath("\\\\fileserver\\wsl.localhost"), false);
++    assert.strictEqual(isWslSharePath("C:\\work\\repo"), false);
+   });
+ 
+   // regression: #17923 literal colons in names are kept, not parsed as positions
+-  it.each([
++  for (const [path, root, expected] of [
+     ["report:123", "/workspace", "/workspace/report:123"],
+     ["src/file", "C:\\Workspace\\", "C:\\Workspace\\src\\file"],
+     ["~/report:123", "/workspace", "~/report:123"],
+     ["note.txt", "/tmp/photos\\", "/tmp/photos\\/note.txt"],
+-  ])("resolves literal path %s within %s", (path, root, expected) => {
+-    expect(resolveWorkspaceFilePath(path, root)).toBe(expected);
+-  });
++  ] as const) {
++    it(`resolves literal path ${path} within ${root}`, () => {
++      assert.strictEqual(resolveWorkspaceFilePath(path, root), expected);
++    });
++  }
+ 
+   it("normalizes a bare Windows drive root the same as one with a trailing separator", () => {
+-    expect(normalizeProjectPathForDispatch("C:")).toBe("C:\\");
+-    expect(normalizeProjectPathForComparison("C:")).toBe("c:\\");
+-    expect(normalizeProjectPathForComparison("C:")).toBe(normalizeProjectPathForComparison("C:\\"));
+-    expect(normalizeProjectPathForComparison("C:")).toBe(normalizeProjectPathForComparison("C:/"));
+-    expect(normalizeProjectPathForDispatch("C:\\repo\\")).toBe("C:\\repo");
++    assert.strictEqual(normalizeProjectPathForDispatch("C:"), "C:\\");
++    assert.strictEqual(normalizeProjectPathForComparison("C:"), "c:\\");
++    assert.strictEqual(
++      normalizeProjectPathForComparison("C:"),
++      normalizeProjectPathForComparison("C:\\"),
++    );
++    assert.strictEqual(
++      normalizeProjectPathForComparison("C:"),
++      normalizeProjectPathForComparison("C:/"),
++    );
++    assert.strictEqual(normalizeProjectPathForDispatch("C:\\repo\\"), "C:\\repo");
+   });
+ 
+   it("names a new project's folder from any typed name", () => {
+-    expect(newProjectFolderName("Pinball Stats")).toBe("pinball-stats");
+-    expect(newProjectFolderName("  Café & Crème!  ")).toBe("cafe-creme");
+-    expect(newProjectFolderName("Đặt tên dự án")).toBe("dat-ten-du-an");
+-    expect(newProjectFolderName("Straßenbahn GROẞ")).toBe("strassenbahn-gross");
+-    expect(newProjectFolderName("Łódź sklep")).toBe("lodz-sklep");
+-    expect(newProjectFolderName("Øl på Þingvellir ı")).toBe("ol-pa-thingvellir-i");
+-    expect(newProjectFolderName("Aŉa")).toBe("ana");
+-    expect(newProjectFolderName("../../etc")).toBe("etc");
+-    expect(newProjectFolderName("🎱🎱")).toBe("project");
+-    expect(newProjectFolderName(`${"a".repeat(63)} b`)).toBe("a".repeat(63));
+-    expect(newProjectFolderName("Con")).toBe("con-project");
+-    expect(newProjectFolderName("LPT1")).toBe("lpt1-project");
+-    expect(newProjectFolderName("console")).toBe("console");
++    assert.strictEqual(newProjectFolderName("Pinball Stats"), "pinball-stats");
++    assert.strictEqual(newProjectFolderName("  Café & Crème!  "), "cafe-creme");
++    assert.strictEqual(newProjectFolderName("Đặt tên dự án"), "dat-ten-du-an");
++    assert.strictEqual(newProjectFolderName("Straßenbahn GROẞ"), "strassenbahn-gross");
++    assert.strictEqual(newProjectFolderName("Łódź sklep"), "lodz-sklep");
++    assert.strictEqual(newProjectFolderName("Øl på Þingvellir ı"), "ol-pa-thingvellir-i");
++    assert.strictEqual(newProjectFolderName("Aŉa"), "ana");
++    assert.strictEqual(newProjectFolderName("../../etc"), "etc");
++    assert.strictEqual(newProjectFolderName("🎱🎱"), "project");
++    assert.strictEqual(newProjectFolderName(`${"a".repeat(63)} b`), "a".repeat(63));
++    assert.strictEqual(newProjectFolderName("Con"), "con-project");
++    assert.strictEqual(newProjectFolderName("LPT1"), "lpt1-project");
++    assert.strictEqual(newProjectFolderName("console"), "console");
+   });
+ });
+ 
+ describe("resolvePastedPath", () => {
+-  it.each([
++  for (const [source, previous, next, expected] of [
+     ["Finder, a space", "", "'/Users/me/Monarch Money'", "/Users/me/Monarch Money"],
+     ["Finder, an apostrophe", "", "/Users/me/Bob\\'s\\ Stuff", "/Users/me/Bob's Stuff"],
+     ["Finder, a backslash", "", "/Users/me/a\\\\\\ b", "/Users/me/a\\ b"],
+@@ -99,11 +109,13 @@ describe("resolvePastedPath", () => {
+     ["a shell's quoted apostrophe", "", "'/Users/me/Bob'\\''s Work'", "/Users/me/Bob's Work"],
+     ["after a clone destination", "~/code/repo", "~/code/repo'/a b'", "/a b"],
+     ["over part of the box", "~/code/old", "~/code/'/a b'", "/a b"],
+-  ])("reads the path copied from %s", (_source, previous, next, expected) => {
+-    expect(resolvePastedPath(previous, next)).toBe(expected);
+-  });
++  ] as const) {
++    it(`reads the path copied from ${source}`, () => {
++      assert.strictEqual(resolvePastedPath(previous, next), expected);
++    });
++  }
+ 
+-  it.each([
++  for (const [description, previous, next] of [
+     ["typing a separator", "/Users/me", "/Users/me/"],
+     ["typing a separator after a folder", "~/", "~//"],
+     ["typing a trailing space", "/Users/My", "/Users/My "],
+@@ -121,22 +133,23 @@ describe("resolvePastedPath", () => {
+     ["a Windows dot folder below home", "", "~/code\\.vscode"],
+     ["a share", "", "\\\\host\\share\\code"],
+     ["a backslash before a letter", "", "/Users/me/a\\b"],
+-  ])("keeps %s", (_case, previous, next) => {
+-    expect(resolvePastedPath(previous, next)).toBe(next);
+-  });
++  ] as const) {
++    it(`keeps ${description}`, () => {
++      assert.strictEqual(resolvePastedPath(previous, next), next);
++    });
++  }
+ 
+-  it.each(["/Users/me/a\\ b", "~/code\\.vscode", "'/Users/me/My Code'"])(
+-    "leaves %s typed one character at a time",
+-    (typed) => {
++  for (const typed of ["/Users/me/a\\ b", "~/code\\.vscode", "'/Users/me/My Code'"]) {
++    it(`leaves ${typed} typed one character at a time`, () => {
+       const box = [...typed].reduce((text, char) => resolvePastedPath(text, text + char), "");
+-      expect(box).toBe(typed);
+-    },
+-  );
++      assert.strictEqual(box, typed);
++    });
++  }
+ });
+ 
+ describe("workspaceRelativeFilePath", () => {
+   // regression: #9309 POSIX paths compare case-sensitively, Windows paths do not
+-  it.each([
++  for (const [path, workspaceRoot, relativePath] of [
+     ["/Repo/Project/src/main.ts", "/repo/project", null],
+     ["C:/USERS/mike/t3code/main.ts", "c:/users/MIKE/t3code", "main.ts"],
+     ["/repo/project-two/a.ts", "/repo/project", null],
+@@ -161,7 +174,9 @@ describe("workspaceRelativeFilePath", () => {
+     ["\\\\SERVER\\Share\\Repo\\src\\main.ts", "//server/share/repo", "src/main.ts"],
+     ["//server/share/a\\b.txt", "//server/share", "a\\b.txt"],
+     ["\\\\server\\share\\repo\\..\\notes.md", "\\\\server\\share\\repo", null],
+-  ])("relates %s to %s", (path, workspaceRoot, relativePath) => {
+-    expect(workspaceRelativeFilePath(path, workspaceRoot)).toBe(relativePath);
+-  });
++  ] as const) {
++    it(`relates ${path} to ${workspaceRoot}`, () => {
++      assert.strictEqual(workspaceRelativeFilePath(path, workspaceRoot), relativePath);
++    });
++  }
+ });
+diff --git a/src/projectMonogram.test.ts b/src/projectMonogram.test.ts
+index 2c7f9c7..3c1fccb 100644
+--- a/src/projectMonogram.test.ts
++++ b/src/projectMonogram.test.ts
+@@ -1,94 +1,96 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import { projectMonogram } from "./projectMonogram.ts";
+ 
+ describe("projectMonogram", () => {
+   it("uses two letters for Latin names", () => {
+-    expect(projectMonogram("Paseo")).toBe("PO");
+-    expect(projectMonogram("OpenLess")).toBe("OS");
+-    expect(projectMonogram("Auto Monogram")).toBe("AM");
+-    expect(projectMonogram("web2 app")).toBe("W2");
+-    expect(projectMonogram("Café Ünïcode")).toBe("CÜ");
++    assert.strictEqual(projectMonogram("Paseo"), "PO");
++    assert.strictEqual(projectMonogram("OpenLess"), "OS");
++    assert.strictEqual(projectMonogram("Auto Monogram"), "AM");
++    assert.strictEqual(projectMonogram("web2 app"), "W2");
++    assert.strictEqual(projectMonogram("Café Ünïcode"), "CÜ");
+   });
+ 
+   it("keeps the second initial when the first uppercases to several letters", () => {
+-    expect(projectMonogram("ß2")).toBe("S2");
++    assert.strictEqual(projectMonogram("ß2"), "S2");
+   });
+ 
+   it("uses one character for CJK names", () => {
+-    expect(projectMonogram("健康顾问")).toBe("健");
+-    expect(projectMonogram("定时任务与编排")).toBe("定");
+-    expect(projectMonogram("ひらがな")).toBe("ひ");
+-    expect(projectMonogram("カタカナ")).toBe("カ");
+-    expect(projectMonogram("건강 상담")).toBe("건");
+-    expect(projectMonogram("〆切管理")).toBe("〆");
+-    expect(projectMonogram("ー長")).toBe("ー");
+-    expect(projectMonogram("か\u309Aな")).toBe("か\u309A");
++    assert.strictEqual(projectMonogram("健康顾问"), "健");
++    assert.strictEqual(projectMonogram("定时任务与编排"), "定");
++    assert.strictEqual(projectMonogram("ひらがな"), "ひ");
++    assert.strictEqual(projectMonogram("カタカナ"), "カ");
++    assert.strictEqual(projectMonogram("건강 상담"), "건");
++    assert.strictEqual(projectMonogram("〆切管理"), "〆");
++    assert.strictEqual(projectMonogram("ー長"), "ー");
++    assert.strictEqual(projectMonogram("か\u309Aな"), "か\u309A");
+   });
+ 
+   it("keeps combining marks attached to their letter", () => {
+-    expect(projectMonogram("v\u0301elo")).toBe("V\u0301O");
+-    expect(projectMonogram("สวัสดี")).toBe("สดี");
+-    expect(projectMonogram("ǰava")).toBe("J\u030CA");
+-    expect(projectMonogram("क्षेत्र योजना")).toBe("क्षेयो");
+-    expect(projectMonogram("क्\u200Dषेत्र योजना")).toBe("क्\u200Dषेयो");
+-    expect(projectMonogram("वाक्X")).toBe("वाX");
+-    expect(projectMonogram("वाक्\u200DAPI2")).toBe("वाA");
++    assert.strictEqual(projectMonogram("v\u0301elo"), "V\u0301O");
++    assert.strictEqual(projectMonogram("สวัสดี"), "สดี");
++    assert.strictEqual(projectMonogram("ǰava"), "J\u030CA");
++    assert.strictEqual(projectMonogram("क्षेत्र योजना"), "क्षेयो");
++    assert.strictEqual(projectMonogram("क्\u200Dषेत्र योजना"), "क्\u200Dषेयो");
++    assert.strictEqual(projectMonogram("वाक्X"), "वाX");
++    assert.strictEqual(projectMonogram("वाक्\u200DAPI2"), "वाA");
+   });
+ 
+   it("keeps conjuncts intact in other Brahmic scripts", () => {
+-    expect(projectMonogram("ক্ষমা")).toBe("ক্ষমা");
+-    expect(projectMonogram("ਪ੍ਰੀਤ")).toBe("ਪ੍ਰੀਤ");
+-    expect(projectMonogram("ક્ષમા")).toBe("ક્ષમા");
+-    expect(projectMonogram("କ୍ଷମା")).toBe("କ୍ଷମା");
+-    expect(projectMonogram("క్షమ")).toBe("క్షమ");
+-    expect(projectMonogram("ಕ್ಷಮೆ")).toBe("ಕ್ಷಮೆ");
+-    expect(projectMonogram("ক্\u200Dষমা দল")).toBe("ক্\u200Dষদ");
+-    expect(projectMonogram("क्\u200Dবাংলা দল")).toBe("क्দ");
+-    expect(projectMonogram("ශ්\u200Dරී")).toBe("ශ්\u200Dරී");
+-    expect(projectMonogram("ශ්\u200Dරී ලංකා")).toBe("ශ්\u200Dරීලං");
+-    expect(projectMonogram("ප්\u200Dරොජෙක්ට්")).toBe("ප්\u200Dරොට්");
+-    expect(projectMonogram("ක්\u200DAPI2")).toBe("ක්A");
+-    expect(projectMonogram("ക്ഷേമം")).toBe("ക്ഷേമം");
+-    expect(projectMonogram("പ്രോജക്റ്റ്")).toBe("പ്രോക്റ്റ്");
+-    expect(projectMonogram("ഓര്\u200Dമ")).toBe("ഓമ");
+-    expect(projectMonogram("\u1000\u1039\u1000 Alpha")).toBe("\u1000\u1039\u1000A");
+-    expect(projectMonogram("\u1B13\u1B44\u1B31 Alpha")).toBe("\u1B13\u1B44\u1B31A");
+-    expect(projectMonogram("\u1000\u1039\u1000")).toBe("\u1000\u1039\u1000");
+-    expect(projectMonogram("\u1B05\u1B44")).toBe("\u1B05\u1B44\u1B05\u1B44");
+-    expect(projectMonogram("\uA98F\uA9C0\uA9B1 Alpha")).toBe("\uA98F\uA9C0\uA9B1A");
+-    expect(projectMonogram("\uA98F\uA9C0\uA9B1")).toBe("\uA98F\uA9C0\uA9B1");
+-    expect(projectMonogram("\u1A20\u1A60\u1A20 Alpha")).toBe("\u1A20\u1A60\u1A20A");
+-    expect(projectMonogram("\u1A20\u1A60\u1A20")).toBe("\u1A20\u1A60\u1A20");
+-    expect(projectMonogram("\u1A20\u1A65\u1A75\u1A60\u200D\u1A36 Alpha")).toBe(
++    assert.strictEqual(projectMonogram("ক্ষমা"), "ক্ষমা");
++    assert.strictEqual(projectMonogram("ਪ੍ਰੀਤ"), "ਪ੍ਰੀਤ");
++    assert.strictEqual(projectMonogram("ક્ષમા"), "ક્ષમા");
++    assert.strictEqual(projectMonogram("କ୍ଷମା"), "କ୍ଷମା");
++    assert.strictEqual(projectMonogram("క్షమ"), "క్షమ");
++    assert.strictEqual(projectMonogram("ಕ್ಷಮೆ"), "ಕ್ಷಮೆ");
++    assert.strictEqual(projectMonogram("ক্\u200Dষমা দল"), "ক্\u200Dষদ");
++    assert.strictEqual(projectMonogram("क्\u200Dবাংলা দল"), "क्দ");
++    assert.strictEqual(projectMonogram("ශ්\u200Dරී"), "ශ්\u200Dරී");
++    assert.strictEqual(projectMonogram("ශ්\u200Dරී ලංකා"), "ශ්\u200Dරීලං");
++    assert.strictEqual(projectMonogram("ප්\u200Dරොජෙක්ට්"), "ප්\u200Dරොට්");
++    assert.strictEqual(projectMonogram("ක්\u200DAPI2"), "ක්A");
++    assert.strictEqual(projectMonogram("ക്ഷേമം"), "ക്ഷേമം");
++    assert.strictEqual(projectMonogram("പ്രോജക്റ്റ്"), "പ്രോക്റ്റ്");
++    assert.strictEqual(projectMonogram("ഓര്\u200Dമ"), "ഓമ");
++    assert.strictEqual(projectMonogram("\u1000\u1039\u1000 Alpha"), "\u1000\u1039\u1000A");
++    assert.strictEqual(projectMonogram("\u1B13\u1B44\u1B31 Alpha"), "\u1B13\u1B44\u1B31A");
++    assert.strictEqual(projectMonogram("\u1000\u1039\u1000"), "\u1000\u1039\u1000");
++    assert.strictEqual(projectMonogram("\u1B05\u1B44"), "\u1B05\u1B44\u1B05\u1B44");
++    assert.strictEqual(projectMonogram("\uA98F\uA9C0\uA9B1 Alpha"), "\uA98F\uA9C0\uA9B1A");
++    assert.strictEqual(projectMonogram("\uA98F\uA9C0\uA9B1"), "\uA98F\uA9C0\uA9B1");
++    assert.strictEqual(projectMonogram("\u1A20\u1A60\u1A20 Alpha"), "\u1A20\u1A60\u1A20A");
++    assert.strictEqual(projectMonogram("\u1A20\u1A60\u1A20"), "\u1A20\u1A60\u1A20");
++    assert.strictEqual(
++      projectMonogram("\u1A20\u1A65\u1A75\u1A60\u200D\u1A36 Alpha"),
+       "\u1A20\u1A65\u1A60\u1A75\u200D\u1A36A",
+     );
+-    expect(projectMonogram("श्री")).toBe("श्री");
+-    expect(projectMonogram("ശ്രീ")).toBe("ശ്രീ");
+-    expect(projectMonogram("क्")).toBe("क्क्");
+-    expect(projectMonogram("a्क")).toBe("A्कA्क");
++    assert.strictEqual(projectMonogram("श्री"), "श्री");
++    assert.strictEqual(projectMonogram("ശ്രീ"), "ശ്രീ");
++    assert.strictEqual(projectMonogram("क्"), "क्क्");
++    assert.strictEqual(projectMonogram("a्क"), "A्कA्क");
+   });
+ 
+   it("keeps Khmer subscript consonants in the first cluster", () => {
+-    expect(projectMonogram("ខ្មែរ")).toBe("ខ្មែរ");
+-    expect(projectMonogram("ថ្មី")).toBe("ថ្មី");
+-    expect(projectMonogram("ថ្មី ខ្មែរ")).toBe("ថ្មីខ្មែ");
++    assert.strictEqual(projectMonogram("ខ្មែរ"), "ខ្មែរ");
++    assert.strictEqual(projectMonogram("ថ្មី"), "ថ្មី");
++    assert.strictEqual(projectMonogram("ថ្មី ខ្មែរ"), "ថ្មីខ្មែ");
+   });
+ 
+   it("normalizes width and keeps supplementary ideographs whole", () => {
+-    expect(projectMonogram("ｶﾞﾅ")).toBe("ガ");
+-    expect(projectMonogram("𠮷野家")).toBe("𠮷");
++    assert.strictEqual(projectMonogram("ｶﾞﾅ"), "ガ");
++    assert.strictEqual(projectMonogram("𠮷野家"), "𠮷");
+   });
+ 
+   it("keys mixed names on their first letter or number", () => {
+-    expect(projectMonogram("健康App")).toBe("健");
+-    expect(projectMonogram("  健康 Paseo")).toBe("健");
+-    expect(projectMonogram("Paseo 健康")).toBe("P健");
+-    expect(projectMonogram("AI助手")).toBe("A手");
++    assert.strictEqual(projectMonogram("健康App"), "健");
++    assert.strictEqual(projectMonogram("  健康 Paseo"), "健");
++    assert.strictEqual(projectMonogram("Paseo 健康"), "P健");
++    assert.strictEqual(projectMonogram("AI助手"), "A手");
+   });
+ 
+   it("falls back when the name has no letters or digits", () => {
+-    expect(projectMonogram("")).toBe("PR");
+-    expect(projectMonogram("—")).toBe("PR");
++    assert.strictEqual(projectMonogram(""), "PR");
++    assert.strictEqual(projectMonogram("—"), "PR");
+   });
+ });
+diff --git a/src/searchRanking.test.ts b/src/searchRanking.test.ts
+index c2dacc9..24ba586 100644
+--- a/src/searchRanking.test.ts
++++ b/src/searchRanking.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import {
+   insertRankedSearchResult,
+@@ -27,9 +28,9 @@ describe("scoreQueryMatch", () => {
+       boundaryMarkers: ["-"],
+     });
+ 
+-    expect(boundaryScore).not.toBeNull();
+-    expect(containsScore).not.toBeNull();
+-    expect(boundaryScore!).toBeLessThan(containsScore!);
++    assert.notStrictEqual(boundaryScore, null);
++    assert.notStrictEqual(containsScore, null);
++    assert.ok(boundaryScore! < containsScore!);
+   });
+ });
+ 
+@@ -38,16 +39,16 @@ describe("scoreSubsequenceMatch", () => {
+     const compact = scoreSubsequenceMatch("ghfixci", "gfc");
+     const spread = scoreSubsequenceMatch("github-fix-ci", "gfc");
+ 
+-    expect(compact).not.toBeNull();
+-    expect(spread).not.toBeNull();
+-    expect(compact!).toBeLessThan(spread!);
++    assert.notStrictEqual(compact, null);
++    assert.notStrictEqual(spread, null);
++    assert.ok(compact! < spread!);
+   });
+ 
+   it("matches full Unicode code points instead of combining unrelated surrogate halves", () => {
+-    expect(scoreSubsequenceMatch("😀🤨.md", "🔨")).toBeNull();
+-    expect(scoreSubsequenceMatch("😀🔨.md", "🔨")).toBe(9);
+-    expect(scoreSubsequenceMatch("😀🔨", "😀🔨")).toBe(0);
+-    expect(scoreSubsequenceMatch("🔨.md", "🔨")).toBe(3);
++    assert.strictEqual(scoreSubsequenceMatch("😀🤨.md", "🔨"), null);
++    assert.strictEqual(scoreSubsequenceMatch("😀🔨.md", "🔨"), 9);
++    assert.strictEqual(scoreSubsequenceMatch("😀🔨", "😀🔨"), 0);
++    assert.strictEqual(scoreSubsequenceMatch("🔨.md", "🔨"), 3);
+   });
+ });
+ 
+@@ -61,6 +62,9 @@ describe("insertRankedSearchResult", () => {
+     insertRankedSearchResult(ranked, { item: "a", score: 10, tieBreaker: "a" }, 2);
+     insertRankedSearchResult(ranked, { item: "c", score: 30, tieBreaker: "c" }, 2);
+ 
+-    expect(ranked.map((entry) => entry.item)).toEqual(["a", "b"]);
++    assert.deepStrictEqual(
++      ranked.map((entry) => entry.item),
++      ["a", "b"],
++    );
+   });
+ });
+diff --git a/src/semver.test.ts b/src/semver.test.ts
+index b5a3935..52408c4 100644
+--- a/src/semver.test.ts
++++ b/src/semver.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import {
+   compareSemverVersions,
+@@ -11,92 +12,90 @@ describe("semver helpers", () => {
+   it("matches supported range groups", () => {
+     const range = "^22.16 || ^23.11 || >=24.10";
+ 
+-    expect(satisfiesSemverRange("22.16.0", range)).toBe(true);
+-    expect(satisfiesSemverRange("23.11.1", range)).toBe(true);
+-    expect(satisfiesSemverRange("24.10.0", range)).toBe(true);
+-    expect(satisfiesSemverRange("22.15.9", range)).toBe(false);
+-    expect(satisfiesSemverRange("23.10.9", range)).toBe(false);
+-    expect(satisfiesSemverRange("24.9.9", range)).toBe(false);
++    assert.strictEqual(satisfiesSemverRange("22.16.0", range), true);
++    assert.strictEqual(satisfiesSemverRange("23.11.1", range), true);
++    assert.strictEqual(satisfiesSemverRange("24.10.0", range), true);
++    assert.strictEqual(satisfiesSemverRange("22.15.9", range), false);
++    assert.strictEqual(satisfiesSemverRange("23.10.9", range), false);
++    assert.strictEqual(satisfiesSemverRange("24.9.9", range), false);
+   });
+ 
+   it("normalizes and parses shorthand major-only versions", () => {
+-    expect(normalizeSemverVersion("20")).toBe("20.0.0");
+-    expect(normalizeSemverVersion("v18")).toBe("v18.0.0");
+-    expect(normalizeSemverVersion("20-rc.1")).toBe("20.0.0-rc.1");
+-    expect(parseSemver("20")).toEqual({ major: 20, minor: 0, patch: 0, prerelease: [] });
++    assert.strictEqual(normalizeSemverVersion("20"), "20.0.0");
++    assert.strictEqual(normalizeSemverVersion("v18"), "v18.0.0");
++    assert.strictEqual(normalizeSemverVersion("20-rc.1"), "20.0.0-rc.1");
++    assert.deepStrictEqual(parseSemver("20"), { major: 20, minor: 0, patch: 0, prerelease: [] });
+   });
+ 
+   it("compares shorthand versions numerically instead of lexically", () => {
+-    expect(compareSemverVersions("20", "9")).toBeGreaterThan(0);
+-    expect(compareSemverVersions("18", "18.0.0")).toBe(0);
++    assert.ok(compareSemverVersions("20", "9") > 0);
++    assert.strictEqual(compareSemverVersions("18", "18.0.0"), 0);
+   });
+ 
+   it("compares prerelease versions before stable versions", () => {
+-    expect(compareSemverVersions("1.0.0-Z", "1.0.0-a")).toBeLessThan(0);
+-    expect(compareSemverVersions("1.0.0-alpha-1", "1.0.0-alpha1")).toBeLessThan(0);
+-    expect(compareSemverVersions("1.0.0-9007199254740992", "1.0.0-9007199254740993")).toBeLessThan(
+-      0,
+-    );
+-    expect(compareSemverVersions("2.1.111-beta.1", "2.1.111")).toBeLessThan(0);
++    assert.ok(compareSemverVersions("1.0.0-Z", "1.0.0-a") < 0);
++    assert.ok(compareSemverVersions("1.0.0-alpha-1", "1.0.0-alpha1") < 0);
++    assert.ok(compareSemverVersions("1.0.0-9007199254740992", "1.0.0-9007199254740993") < 0);
++    assert.ok(compareSemverVersions("2.1.111-beta.1", "2.1.111") < 0);
+   });
+ 
+   it("preserves hyphens within prerelease identifiers", () => {
+-    expect(normalizeSemverVersion("20-alpha-1")).toBe("20.0.0-alpha-1");
+-    expect(parseSemver("1.2.3-alpha-1.2")).toEqual({
++    assert.strictEqual(normalizeSemverVersion("20-alpha-1"), "20.0.0-alpha-1");
++    assert.deepStrictEqual(parseSemver("1.2.3-alpha-1.2"), {
+       major: 1,
+       minor: 2,
+       patch: 3,
+       prerelease: ["alpha-1", "2"],
+     });
+-    expect(parseSemver("1.2.3-x-y-z.--")?.prerelease).toEqual(["x-y-z", "--"]);
++    assert.deepStrictEqual(parseSemver("1.2.3-x-y-z.--")?.prerelease, ["x-y-z", "--"]);
+   });
+ 
+   it("distinguishes releases whose identifiers differ after a hyphen", () => {
+-    expect(compareSemverVersions("1.2.3-alpha-1", "1.2.3-alpha-2")).toBeLessThan(0);
+-    expect(compareSemverVersions("1.2.3-alpha-2", "1.2.3-alpha-1")).toBeGreaterThan(0);
+-    expect(compareSemverVersions("1.2.3-alpha-1.2", "1.2.3-alpha-1.10")).toBeLessThan(0);
+-    expect(compareSemverVersions("1.2.3-alpha.1+build-2", "1.2.3-alpha.1+build-3")).toBe(0);
++    assert.ok(compareSemverVersions("1.2.3-alpha-1", "1.2.3-alpha-2") < 0);
++    assert.ok(compareSemverVersions("1.2.3-alpha-2", "1.2.3-alpha-1") > 0);
++    assert.ok(compareSemverVersions("1.2.3-alpha-1.2", "1.2.3-alpha-1.10") < 0);
++    assert.strictEqual(compareSemverVersions("1.2.3-alpha.1+build-2", "1.2.3-alpha.1+build-3"), 0);
+   });
+ 
+   it("supports comparison comparators", () => {
+-    expect(satisfiesSemverRange("24.9.0", ">=24.0 <24.10")).toBe(true);
+-    expect(satisfiesSemverRange("24.10.0", ">=24.0 <24.10")).toBe(false);
++    assert.strictEqual(satisfiesSemverRange("24.9.0", ">=24.0 <24.10"), true);
++    assert.strictEqual(satisfiesSemverRange("24.10.0", ">=24.0 <24.10"), false);
+     for (const gap of [" ", "\t", "\n"]) {
+       const range = `>=${gap}24.0 <${gap}24.10`;
+-      expect(satisfiesSemverRange("24.9.0", range)).toBe(true);
+-      expect(satisfiesSemverRange("24.10.0", range)).toBe(false);
+-      expect(satisfiesSemverRange("22.16.0", `^${gap}22.16 || >=${gap}24.10`)).toBe(true);
++      assert.strictEqual(satisfiesSemverRange("24.9.0", range), true);
++      assert.strictEqual(satisfiesSemverRange("24.10.0", range), false);
++      assert.strictEqual(satisfiesSemverRange("22.16.0", `^${gap}22.16 || >=${gap}24.10`), true);
+     }
+   });
+ 
+   it("honors caret range upper bounds for zero-major versions", () => {
+-    expect(satisfiesSemverRange("0.5.0", "^0")).toBe(true);
+-    expect(satisfiesSemverRange("0.0.4", "^0.0")).toBe(true);
+-    expect(satisfiesSemverRange("1.0.0", "^0")).toBe(false);
+-    expect(satisfiesSemverRange("0.1.0", "^0.0")).toBe(false);
+-    expect(satisfiesSemverRange("0.2.3", "^0.2.3")).toBe(true);
+-    expect(satisfiesSemverRange("0.2.9", "^0.2.3")).toBe(true);
+-    expect(satisfiesSemverRange("0.3.0", "^0.2.3")).toBe(false);
+-    expect(satisfiesSemverRange("0.5.0", "^0.2.3")).toBe(false);
+-    expect(satisfiesSemverRange("0.0.3", "^0.0.3")).toBe(true);
+-    expect(satisfiesSemverRange("0.0.4", "^0.0.3")).toBe(false);
+-    expect(satisfiesSemverRange("0.0.0", "^0.0.0")).toBe(true);
+-    expect(satisfiesSemverRange("0.0.1", "^0.0.0")).toBe(false);
++    assert.strictEqual(satisfiesSemverRange("0.5.0", "^0"), true);
++    assert.strictEqual(satisfiesSemverRange("0.0.4", "^0.0"), true);
++    assert.strictEqual(satisfiesSemverRange("1.0.0", "^0"), false);
++    assert.strictEqual(satisfiesSemverRange("0.1.0", "^0.0"), false);
++    assert.strictEqual(satisfiesSemverRange("0.2.3", "^0.2.3"), true);
++    assert.strictEqual(satisfiesSemverRange("0.2.9", "^0.2.3"), true);
++    assert.strictEqual(satisfiesSemverRange("0.3.0", "^0.2.3"), false);
++    assert.strictEqual(satisfiesSemverRange("0.5.0", "^0.2.3"), false);
++    assert.strictEqual(satisfiesSemverRange("0.0.3", "^0.0.3"), true);
++    assert.strictEqual(satisfiesSemverRange("0.0.4", "^0.0.3"), false);
++    assert.strictEqual(satisfiesSemverRange("0.0.0", "^0.0.0"), true);
++    assert.strictEqual(satisfiesSemverRange("0.0.1", "^0.0.0"), false);
+   });
+ 
+   it("keeps the range checker stringifiable and executable as plain JavaScript", () => {
+     const source = satisfiesSemverRange.toString();
+     const recreated = Function(`return (${source});`)() as typeof satisfiesSemverRange;
+ 
+-    expect(source).toContain("function satisfiesSemverRange");
+-    expect(source).not.toContain(": string");
+-    expect(source).not.toContain(": boolean");
+-    expect(recreated("0.5.0", "^0")).toBe(true);
+-    expect(recreated("0.0.4", "^0.0")).toBe(true);
+-    expect(recreated("24.10.0", ">=24.10")).toBe(true);
+-    expect(recreated("24.10.0+vendor.1", ">=24.10")).toBe(true);
+-    expect(recreated("24.10.0+vendor..1", ">=24.10")).toBe(false);
+-    expect(recreated("24.9.9+vendor.1", ">=24.10")).toBe(false);
+-    expect(recreated("24.9.9", ">=24.10")).toBe(false);
++    assert.ok(source.includes("function satisfiesSemverRange"));
++    assert.ok(!source.includes(": string"));
++    assert.ok(!source.includes(": boolean"));
++    assert.strictEqual(recreated("0.5.0", "^0"), true);
++    assert.strictEqual(recreated("0.0.4", "^0.0"), true);
++    assert.strictEqual(recreated("24.10.0", ">=24.10"), true);
++    assert.strictEqual(recreated("24.10.0+vendor.1", ">=24.10"), true);
++    assert.strictEqual(recreated("24.10.0+vendor..1", ">=24.10"), false);
++    assert.strictEqual(recreated("24.9.9+vendor.1", ">=24.10"), false);
++    assert.strictEqual(recreated("24.9.9", ">=24.10"), false);
+   });
+ });
+diff --git a/src/t3McpToolPresentation.test.ts b/src/t3McpToolPresentation.test.ts
+index 4d30e49..edbc180 100644
+--- a/src/t3McpToolPresentation.test.ts
++++ b/src/t3McpToolPresentation.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import {
+   T3_MCP_TOOL_NAMES,
+@@ -25,31 +26,40 @@ describe("resolveT3McpToolPresentation", () => {
+         "T3 Code ",
+         "t3-code · ",
+       ]) {
+-        expect(resolveT3McpToolPresentation(`${prefix}${tool} completed`), tool).toEqual(
++        assert.deepStrictEqual(
++          resolveT3McpToolPresentation(`${prefix}${tool} completed`),
+           presentation,
++          tool,
+         );
+       }
+-      expect(resolveT3McpToolPresentation(`mcp__another-server__${tool}`), tool).toBeNull();
++      assert.strictEqual(resolveT3McpToolPresentation(`mcp__another-server__${tool}`), null, tool);
+     }
+   });
+ 
+   it("matches OpenCode 2's per-thread server names, whose thread ids hold underscores", () => {
+-    expect(
++    assert.strictEqual(
+       resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_delegate_task")?.displayName,
+-    ).toBe("Delegate a child task");
+-    expect(resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_not_a_tool")).toBeNull();
++      "Delegate a child task",
++    );
++    assert.strictEqual(
++      resolveT3McpToolPresentation("t3-code-thread_opencode2-adapter_not_a_tool"),
++      null,
++    );
+   });
+ });
+ 
+ describe("resolveT3McpToolDefinition", () => {
+   it("labels an action tool call as the action it ran", () => {
+-    expect(
++    assert.deepStrictEqual(
+       resolveT3McpToolDefinition("mcp__t3-code__preview_act", { action: "type" })?.labels,
+-    ).toEqual(resolveT3McpToolDefinition("preview_type")?.labels);
+-    expect(resolveT3McpToolDefinition("t3_thread_transfer", { action: "fork" })?.displayName).toBe(
++      resolveT3McpToolDefinition("preview_type")?.labels,
++    );
++    assert.strictEqual(
++      resolveT3McpToolDefinition("t3_thread_transfer", { action: "fork" })?.displayName,
+       resolveT3McpToolDefinition("t3_thread_fork")?.displayName,
+     );
+-    expect(resolveT3McpToolDefinition("preview_act", { action: "unknown" })?.labels[2]).toBe(
++    assert.strictEqual(
++      resolveT3McpToolDefinition("preview_act", { action: "unknown" })?.labels[2],
+       "Used",
+     );
+   });
+@@ -57,17 +67,23 @@ describe("resolveT3McpToolDefinition", () => {
+ 
+ describe("resolveT3McpSummaryAction", () => {
+   it("summarizes an action tool by the action each call ran", () => {
+-    expect(resolveT3McpSummaryAction("mcp__t3-code__t3_queue", { action: "list" })).toBe(
++    assert.strictEqual(
++      resolveT3McpSummaryAction("mcp__t3-code__t3_queue", { action: "list" }),
+       "queue-list",
+     );
+-    expect(resolveT3McpSummaryAction("t3_queue", { action: "edit" })).toBe("queue-edit");
+-    expect(resolveT3McpSummaryAction("t3_thread_transfer", { action: "status" })).toBe(
++    assert.strictEqual(resolveT3McpSummaryAction("t3_queue", { action: "edit" }), "queue-edit");
++    assert.strictEqual(
++      resolveT3McpSummaryAction("t3_thread_transfer", { action: "status" }),
+       "thread-transfers",
+     );
+-    expect(resolveT3McpSummaryAction("t3_thread_configure", {})).toBe("thread-configuration");
+-    expect(resolveT3McpSummaryAction("schedule_task", { scheduledTaskId: "task-1" })).toBe(
++    assert.strictEqual(
++      resolveT3McpSummaryAction("t3_thread_configure", {}),
++      "thread-configuration",
++    );
++    assert.strictEqual(
++      resolveT3McpSummaryAction("schedule_task", { scheduledTaskId: "task-1" }),
+       "schedule-update",
+     );
+-    expect(resolveT3McpSummaryAction("delegate_task", { task: "x" })).toBe("delegate");
++    assert.strictEqual(resolveT3McpSummaryAction("delegate_task", { task: "x" }), "delegate");
+   });
+ });
+diff --git a/src/threadSearch.test.ts b/src/threadSearch.test.ts
+index 6f45724..c4ba14e 100644
+--- a/src/threadSearch.test.ts
++++ b/src/threadSearch.test.ts
+@@ -1,26 +1,29 @@
+-import { expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { it } from "node:test";
++
+ import { findThreadSearchOccurrences } from "./threadSearch.ts";
+ 
+ it("finds non-overlapping occurrences without invalidating Unicode offsets", () => {
+-  expect(findThreadSearchOccurrences("Deploy the Deployment", "deploy")).toEqual([0, 11]);
+-  expect(findThreadSearchOccurrences("aaaa", "aa")).toEqual([0, 2]);
+-  expect(findThreadSearchOccurrences("İİİ needle", "needle")).toEqual([4]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("Deploy the Deployment", "deploy"), [0, 11]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("aaaa", "aa"), [0, 2]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("İİİ needle", "needle"), [4]);
+ });
+ 
+ it("matches both Greek sigma forms without changing source offsets", () => {
+-  expect(findThreadSearchOccurrences("ΟΣ ος οσ", "Σ")).toEqual([1, 4, 7]);
+-  expect(findThreadSearchOccurrences("ΟΣ ος οσ", "ς")).toEqual([1, 4, 7]);
+-  expect(findThreadSearchOccurrences("İ ΟΣ", "Σ")).toEqual([3]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("ΟΣ ος οσ", "Σ"), [1, 4, 7]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("ΟΣ ος οσ", "ς"), [1, 4, 7]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("İ ΟΣ", "Σ"), [3]);
+ });
+ 
+ it("matches straight and curly apostrophes without changing source offsets", () => {
+-  expect(findThreadSearchOccurrences("don't don’t", "don’t")).toEqual([0, 6]);
+-  expect(findThreadSearchOccurrences("İ don‘t", "don't")).toEqual([2]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("don't don’t", "don’t"), [0, 6]);
++  assert.deepStrictEqual(findThreadSearchOccurrences("İ don‘t", "don't"), [2]);
+ });
+ 
+ it("matches dotted capital I without changing source offsets", () => {
+-  expect(findThreadSearchOccurrences("📍 İstanbul ıstanbul i\u0307stanbul", "istanbul")).toEqual([
+-    3,
+-  ]);
+-  expect(findThreadSearchOccurrences("Istanbul istanbul", "İSTANBUL")).toEqual([0, 9]);
++  assert.deepStrictEqual(
++    findThreadSearchOccurrences("📍 İstanbul ıstanbul i\u0307stanbul", "istanbul"),
++    [3],
++  );
++  assert.deepStrictEqual(findThreadSearchOccurrences("Istanbul istanbul", "İSTANBUL"), [0, 9]);
+ });
+diff --git a/src/wslPaths.test.ts b/src/wslPaths.test.ts
+index e09b048..5311760 100644
+--- a/src/wslPaths.test.ts
++++ b/src/wslPaths.test.ts
+@@ -1,4 +1,5 @@
+-import { describe, expect, it } from "vite-plus/test";
++import assert from "node:assert";
++import { describe, it } from "node:test";
+ 
+ import {
+   applyWslEnvironmentConfiguration,
+@@ -9,44 +10,46 @@ import {
+ 
+ describe("parseWslUncPath", () => {
+   it("parses wsl.localhost UNC paths into distro and POSIX path", () => {
+-    expect(parseWslUncPath("\\\\wsl.localhost\\Ubuntu-22.04\\home\\josh\\repo")).toEqual({
++    assert.deepStrictEqual(parseWslUncPath("\\\\wsl.localhost\\Ubuntu-22.04\\home\\josh\\repo"), {
+       distro: "Ubuntu-22.04",
+       linuxPath: "/home/josh/repo",
+     });
+-    expect(parseWslUncPath("\\\\wsl$\\Debian Dev\\tmp\\demo")).toEqual({
++    assert.deepStrictEqual(parseWslUncPath("\\\\wsl$\\Debian Dev\\tmp\\demo"), {
+       distro: "Debian Dev",
+       linuxPath: "/tmp/demo",
+     });
+   });
+ 
+   it("rejects non-WSL paths and invalid distro names", () => {
+-    expect(parseWslUncPath("C:\\Users\\Josh\\repo")).toBeNull();
+-    expect(parseWslUncPath("\\\\wsl.localhost\\bad!name\\home")).toBeNull();
+-    expect(parseWslUncPath("\\\\wsl.localhost\\ \\home")).toBeNull();
+-    expect(parseWslUncPath("\\\\wsl.localhost\\..\\home")).toBeNull();
++    assert.strictEqual(parseWslUncPath("C:\\Users\\Josh\\repo"), null);
++    assert.strictEqual(parseWslUncPath("\\\\wsl.localhost\\bad!name\\home"), null);
++    assert.strictEqual(parseWslUncPath("\\\\wsl.localhost\\ \\home"), null);
++    assert.strictEqual(parseWslUncPath("\\\\wsl.localhost\\..\\home"), null);
+   });
+ });
+ 
+ describe("resolveWslProjectSelection", () => {
+   it("routes a UNC path to the matching WSL backend", () => {
+-    expect(
++    assert.deepStrictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Ubuntu\\home\\theo\\repo", [
+         { environmentId: "env-debian", backendId: "wsl:Debian", runningDistro: null },
+         { environmentId: "env-ubuntu", backendId: "wsl:Ubuntu", runningDistro: null },
+       ]),
+-    ).toEqual({
+-      distro: "Ubuntu",
+-      environmentId: "env-ubuntu",
+-      linuxPath: "/home/theo/repo",
+-    });
++      {
++        distro: "Ubuntu",
++        environmentId: "env-ubuntu",
++        linuxPath: "/home/theo/repo",
++      },
++    );
+   });
+ 
+   it("does not route to a sole WSL backend for a different distro", () => {
+-    expect(
++    assert.strictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Debian\\home\\theo\\repo", [
+         { environmentId: "env-ubuntu", backendId: "wsl:Ubuntu", runningDistro: null },
+       ]),
+-    ).toBeNull();
++      null,
++    );
+   });
+ 
+   it("routes a default backend only to the distro used by its running process", () => {
+@@ -54,16 +57,18 @@ describe("resolveWslProjectSelection", () => {
+       { environmentId: "env-wsl", backendId: "wsl:default", runningDistro: "Debian" },
+     ];
+ 
+-    expect(
++    assert.deepStrictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Debian\\home\\theo\\repo", candidates),
+-    ).toEqual({
+-      distro: "Debian",
+-      environmentId: "env-wsl",
+-      linuxPath: "/home/theo/repo",
+-    });
+-    expect(
++      {
++        distro: "Debian",
++        environmentId: "env-wsl",
++        linuxPath: "/home/theo/repo",
++      },
++    );
++    assert.strictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Ubuntu\\home\\theo\\repo", candidates),
+-    ).toBeNull();
++      null,
++    );
+   });
+ });
+ 
+@@ -85,26 +90,29 @@ describe("applyWslEnvironmentConfiguration", () => {
+       ubuntuConfiguration,
+     );
+ 
+-    expect(
++    assert.strictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Ubuntu\\home\\theo\\repo", candidates),
+-    ).toBeNull();
+-    expect(
++      null,
++    );
++    assert.deepStrictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Debian\\home\\theo\\repo", candidates),
+-    ).toEqual({
+-      distro: "Debian",
+-      environmentId: "env-wsl",
+-      linuxPath: "/home/theo/repo",
+-    });
++      {
++        distro: "Debian",
++        environmentId: "env-wsl",
++        linuxPath: "/home/theo/repo",
++      },
++    );
+   });
+ 
+   it("represents an explicitly configured WSL-only primary by its distro", () => {
+-    expect(
++    assert.deepStrictEqual(
+       applyWslEnvironmentConfiguration([], "env-primary", {
+         ...ubuntuConfiguration,
+         wslOnly: true,
+         distro: "ubuntu",
+       }),
+-    ).toEqual([{ environmentId: "env-primary", backendId: "wsl:Ubuntu", runningDistro: "Ubuntu" }]);
++      [{ environmentId: "env-primary", backendId: "wsl:Ubuntu", runningDistro: "Ubuntu" }],
++    );
+   });
+ 
+   it("uses the live primary distro for a default-tracking WSL-only primary", () => {
+@@ -119,16 +127,17 @@ describe("applyWslEnvironmentConfiguration", () => {
+       "Ubuntu",
+     );
+ 
+-    expect(candidates).toEqual([
++    assert.deepStrictEqual(candidates, [
+       { environmentId: "env-primary", backendId: "wsl:default", runningDistro: "Ubuntu" },
+     ]);
+-    expect(
++    assert.deepStrictEqual(
+       resolveWslProjectSelection("\\\\wsl.localhost\\Ubuntu\\home\\theo\\repo", candidates),
+-    ).toEqual({
+-      distro: "Ubuntu",
+-      environmentId: "env-primary",
+-      linuxPath: "/home/theo/repo",
+-    });
++      {
++        distro: "Ubuntu",
++        environmentId: "env-primary",
++        linuxPath: "/home/theo/repo",
++      },
++    );
+   });
+ });
+ 
+@@ -144,56 +153,61 @@ describe("resolveProjectPickerTarget", () => {
+   };
+ 
+   it("routes a WSL-only primary picker to its configured distro", () => {
+-    expect(
++    assert.strictEqual(
+       resolveProjectPickerTarget({
+         browseEnvironmentId: "env-primary",
+         primaryEnvironmentId: "env-primary",
+         desktopInstanceId: null,
+         wslConfiguration: ubuntuConfiguration,
+       }),
+-    ).toBe("wsl:Ubuntu-22.04");
++      "wsl:Ubuntu-22.04",
++    );
+   });
+ 
+   it("uses installed casing when discovery finds the configured distro", () => {
+-    expect(
++    assert.strictEqual(
+       resolveProjectPickerTarget({
+         browseEnvironmentId: "env-primary",
+         primaryEnvironmentId: "env-primary",
+         desktopInstanceId: null,
+         wslConfiguration: { ...ubuntuConfiguration, distro: "ubuntu-22.04" },
+       }),
+-    ).toBe("wsl:Ubuntu-22.04");
++      "wsl:Ubuntu-22.04",
++    );
+   });
+ 
+   it("routes a default-tracking WSL-only primary picker through the live sentinel", () => {
+-    expect(
++    assert.strictEqual(
+       resolveProjectPickerTarget({
+         browseEnvironmentId: "env-primary",
+         primaryEnvironmentId: "env-primary",
+         desktopInstanceId: null,
+         wslConfiguration: { ...ubuntuConfiguration, distro: null },
+       }),
+-    ).toBe("wsl:default");
++      "wsl:default",
++    );
+   });
+ 
+   it("preserves combo-mode routing for primary and WSL backends", () => {
+     const comboConfiguration = { ...ubuntuConfiguration, wslOnly: false };
+ 
+-    expect(
++    assert.strictEqual(
+       resolveProjectPickerTarget({
+         browseEnvironmentId: "env-primary",
+         primaryEnvironmentId: "env-primary",
+         desktopInstanceId: null,
+         wslConfiguration: comboConfiguration,
+       }),
+-    ).toBeNull();
+-    expect(
++      null,
++    );
++    assert.strictEqual(
+       resolveProjectPickerTarget({
+         browseEnvironmentId: "env-wsl",
+         primaryEnvironmentId: "env-primary",
+         desktopInstanceId: "wsl:Ubuntu-22.04",
+         wslConfiguration: comboConfiguration,
+       }),
+-    ).toBe("wsl:Ubuntu-22.04");
++      "wsl:Ubuntu-22.04",
++    );
+   });
+ });

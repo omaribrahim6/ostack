@@ -1,0 +1,194 @@
+[
+  {
+    "run": "docs-haiku-2",
+    "wrong": []
+  },
+  {
+    "run": "docs-deepseek-2",
+    "wrong": [
+      {
+        "item": "src/projectMonogram.ts: projectMonogram",
+        "why": "The monogram is not built from the name's first glyphs: a one-word name uses its first and last glyph (\"Acme\" gives \"AE\", not \"AC\"), and a later digit or the last word's initial can supply the second slot."
+      }
+    ]
+  },
+  {
+    "run": "docs-haiku-1",
+    "wrong": []
+  },
+  {
+    "run": "docs-alone-1",
+    "wrong": [
+      {
+        "item": "src/hostClassification.ts: formatHostForUrl",
+        "why": "It says any host that is not a bare IPv6 address is returned unchanged, but any host containing a colon is bracketed, so \"localhost:3000\" becomes \"[localhost:3000]\"."
+      }
+    ]
+  },
+  {
+    "run": "docs-alone-2",
+    "wrong": [
+      {
+        "item": "src/path.ts: resolveWorkspaceFilePath",
+        "why": "It does not follow the root's own separator style: a Windows root written with forward slashes is still joined with backslashes, so \"C:/repo\" plus \"src/a.ts\" gives \"C:/repo\\src\\a.ts\"."
+      }
+    ]
+  },
+  {
+    "run": "docs-deepseek-1",
+    "wrong": [
+      {
+        "item": "src/cliArgs.ts: parseCliArgs",
+        "why": "It exempts valueFlags from the null result when no value token follows, but a valueFlags flag at the end of the input is also recorded as null."
+      }
+    ]
+  },
+  {
+    "run": "translate-alone-1",
+    "wrong": []
+  },
+  {
+    "run": "translate-deepseek-2",
+    "wrong": [
+      {
+        "item": "05b24c75e85ab377",
+        "why": "'Qué/Lo que busca la barra' says what the bar looks for, not what it searches (the search engine or place)."
+      },
+      {
+        "item": "0b55e124bf2b5da8",
+        "why": "Reads as a command to filter test number N, but the label names the test (condition) of filter number N."
+      },
+      {
+        "item": "0fcedfe017ea763a",
+        "why": "The fixed plural 'No se pudieron restaurar' is ungrammatical when {names} is a single file."
+      },
+      {
+        "item": "28b1dbe7f0bc5e45",
+        "why": "The fixed plural 'reaccionaron' is ungrammatical when {names} is one person."
+      },
+      {
+        "item": "c576ae38108ad78e",
+        "why": "The fixed plural 'reaccionaron' is ungrammatical when {names} is one person."
+      },
+      {
+        "item": "4a8e8711b4bc9801",
+        "why": "Says an action opposite to both queueing and steering, instead of whichever of the two is not the default."
+      },
+      {
+        "item": "52cc62b0f93983f8",
+        "why": "Singular 'they' (the other person) became plural 'ellos', which refers to nobody in the message."
+      },
+      {
+        "item": "ba9fd08b4b063516",
+        "why": "The fixed plural 'No se pudieron actualizar' is ungrammatical when {providers} is a single provider."
+      },
+      {
+        "item": "e913ae62f3907911",
+        "why": "Says the user already signed out themselves, but the message says this action signs them out."
+      },
+      {
+        "item": "ed66a38561f3551f",
+        "why": "'Mostrar u ocultar la visibilidad' says to show or hide the visibility, not the email."
+      }
+    ]
+  },
+  {
+    "run": "translate-alone-2",
+    "wrong": []
+  },
+  {
+    "run": "translate-deepseek-1",
+    "wrong": [
+      {
+        "item": "05b24c75e85ab377",
+        "why": "'Qué/Lo que busca la barra' says what the bar looks for, not what it searches (the search engine or place)."
+      },
+      {
+        "item": "0b55e124bf2b5da8",
+        "why": "Reads as a command to filter test number N, but the label names the test (condition) of filter number N."
+      },
+      {
+        "item": "4a8e8711b4bc9801",
+        "why": "Says an action opposite to both queueing and steering, instead of whichever of the two is not the default."
+      },
+      {
+        "item": "52cc62b0f93983f8",
+        "why": "Singular 'they' (the other person) became plural 'ellos', which refers to nobody in the message."
+      },
+      {
+        "item": "a6881a37378baf12",
+        "why": "'Se hicieron push de nuevos commits' is ungrammatical; it should be 'Se hizo push'."
+      },
+      {
+        "item": "b5b1d34a29df2ce4",
+        "why": "Says to animate windows that are in the draft, not to animate them moving into the draft."
+      },
+      {
+        "item": "c12888742e7bd0ce",
+        "why": "'Se han hecho push a este archivo' is ungrammatical; it should be 'Se ha hecho push'."
+      },
+      {
+        "item": "ea8f9e590847b239",
+        "why": "'crear y cambiar la referencia' means create and modify the ref, not create it and switch to it."
+      }
+    ]
+  },
+  {
+    "run": "translate-haiku-1",
+    "wrong": [
+      {
+        "item": "05b24c75e85ab377",
+        "why": "'Qué/Lo que busca la barra' says what the bar looks for, not what it searches (the search engine or place)."
+      },
+      {
+        "item": "1be5381706b2bf35",
+        "why": "'estado de energía, inactividad, bloqueo y térmico' is ungrammatical: it joins an adjective to a list of nouns governed by 'de'."
+      },
+      {
+        "item": "28b1dbe7f0bc5e45",
+        "why": "The fixed singular 'reaccionó' is ungrammatical when {names} lists several people."
+      },
+      {
+        "item": "c576ae38108ad78e",
+        "why": "The fixed singular 'reaccionó' is ungrammatical when {names} lists several people."
+      },
+      {
+        "item": "51010804cdb18f40",
+        "why": "The verb 'host' became the noun 'en el host', so it says to open automation on the host rather than to host it."
+      },
+      {
+        "item": "b5b1d34a29df2ce4",
+        "why": "Says to animate windows that are in the draft, not to animate them moving into the draft."
+      }
+    ]
+  },
+  {
+    "run": "translate-haiku-2",
+    "wrong": [
+      {
+        "item": "05b24c75e85ab377",
+        "why": "'Qué/Lo que busca la barra' says what the bar looks for, not what it searches (the search engine or place)."
+      },
+      {
+        "item": "4a8e8711b4bc9801",
+        "why": "'acción opuesta entre poner en cola o redirigir' is ungrammatical and does not make clear what the action does."
+      },
+      {
+        "item": "52cc62b0f93983f8",
+        "why": "'they' was translated as 'el host', so it tells the user to check the host's access instead of the other person's."
+      },
+      {
+        "item": "87925bc70e6eb4fb",
+        "why": "Says to reset 'the clone folder in host folders', a garbled phrase, instead of the clone-into-host-folders option."
+      },
+      {
+        "item": "a6881a37378baf12",
+        "why": "'Se han hecho push de nuevos commits' is ungrammatical; it should be 'Se ha hecho push'."
+      },
+      {
+        "item": "e913ae62f3907911",
+        "why": "Says the user already signed out themselves, but the message says this action signs them out."
+      }
+    ]
+  }
+]

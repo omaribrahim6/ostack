@@ -1,0 +1,612 @@
+diff --git a/src/IgnorePatterns.ts b/src/IgnorePatterns.ts
+index d338633..7024ae9 100644
+--- a/src/IgnorePatterns.ts
++++ b/src/IgnorePatterns.ts
+@@ -164,6 +164,11 @@ export interface IgnoreFile {
+   readonly decide: (relativePath: string, isFolder: boolean) => IgnoreDecision | undefined;
+ }
+ 
++/**
++ * Compiles gitignore-style `.ignore` text into a matcher whose `decide` returns `ignored` or
++ * `included` for the last pattern that matches a path, or `undefined` when none does. Lines that
++ * fail to parse, such as one with an unclosed `[`, are skipped.
++ */
+ export function parseIgnoreFile(contents: string): IgnoreFile {
+   const patterns = contents.split("\n").flatMap((line) => parseLine(line) ?? []);
+   return {
+diff --git a/src/String.ts b/src/String.ts
+index 2bd80d8..8f1d8fe 100644
+--- a/src/String.ts
++++ b/src/String.ts
+@@ -46,6 +46,12 @@ export function trimCutPrefix(prefix: string, next: string): string {
+     : trimCutPrefix(trimmed.slice(0, end), trimmed.slice(end));
+ }
+ 
++/**
++ * Trims `text`, then cuts it to `maxLength` code points with `...` appended when it is longer,
++ * backing off so no grapheme cluster is split (the kept text may be shorter); otherwise the
++ * trimmed text is returned. A negative or `NaN` `maxLength` always yields text ending in `...`,
++ * even for empty input.
++ */
+ export function truncate(text: string, maxLength = 50): string {
+   const trimmed = text.trim();
+   let end = Math.trunc(maxLength);
+diff --git a/src/cliArgs.ts b/src/cliArgs.ts
+index 1e1d072..b467f4f 100644
+--- a/src/cliArgs.ts
++++ b/src/cliArgs.ts
+@@ -9,6 +9,11 @@ export interface ParseCliArgsOptions {
+   readonly valueFlags?: readonly string[];
+ }
+ 
++/**
++ * Splits a shell-style argument string into tokens, honoring single and double quotes and backslash
++ * escapes. Returns `[]` for an empty or missing string, and an unclosed quote runs to the end of
++ * the input rather than throwing.
++ */
+ export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
+   const input = args;
+   if (!input) return [];
+@@ -66,6 +71,12 @@ export function tokenizeCliArgs(args?: string): ReadonlyArray<string> {
+   return tokens;
+ }
+ 
++/**
++ * Parses a raw argument string, split with `tokenizeCliArgs`, or an array of tokens into `flags`
++ * and `positionals`. A `--name` takes the next token as its value unless that token starts with
++ * `--` (a `valueFlags` name takes it anyway) or the name is in `booleanFlags`; a flag with no value
++ * gets `null`, and everything after `--` is positional.
++ */
+ export function parseCliArgs(
+   args: string | readonly string[],
+   options?: ParseCliArgsOptions,
+diff --git a/src/codexArtifactTemplates.ts b/src/codexArtifactTemplates.ts
+index 9308c24..be68b77 100644
+--- a/src/codexArtifactTemplates.ts
++++ b/src/codexArtifactTemplates.ts
+@@ -62,6 +62,13 @@ function isAbsoluteSkillDirectory(value: string): boolean {
+   );
+ }
+ 
++/**
++ * Builds a template from the `artifact_kind`, `display_name`, `gallery_kind`, `skill_directory` and
++ * `skill_name` attributes, with the display name trimmed. Returns null when attributes is null or
++ * undefined, or when a required value is missing or invalid, including a skill name without the
++ * `artifact-template-` prefix, a skill directory that is not absolute, or an unrecognized
++ * `gallery_kind`.
++ */
+ export function resolveCodexArtifactTemplate(
+   attributes: CodexArtifactTemplateAttributes | null | undefined,
+ ): CodexArtifactTemplate | null {
+@@ -106,14 +113,26 @@ const USE_PROMPT_BY_KIND: Record<CodexArtifactTemplateKind, (skill: string) => s
+   slack: (skill) => `Draft a Slack message using this ${skill} about…`,
+ };
+ 
++/**
++ * Returns the opening prompt for starting an artifact from the template, naming the skill as
++ * `$<skillName>` and ending in "about…", or "of…" for images.
++ */
+ export function codexArtifactTemplateUsePrompt(template: CodexArtifactTemplate): string {
+   return USE_PROMPT_BY_KIND[template.artifactKind](`$${template.skillName}`);
+ }
+ 
++/**
++ * Returns the display label for a template kind, such as "Google Doc template" for `google-docs`.
++ */
+ export function codexArtifactTemplatePresentationLabel(kind: CodexArtifactTemplateKind): string {
+   return CODEX_ARTIFACT_TEMPLATE_LABEL_BY_KIND[kind];
+ }
+ 
++/**
++ * Appends the template's use prompt to a draft, with a space between unless the draft is empty or
++ * already ends in whitespace. Returns the draft unchanged when it already ends with that prompt
++ * as a separate word, ignoring trailing whitespace.
++ */
+ export function appendCodexArtifactTemplateUsePrompt(
+   draft: string,
+   template: CodexArtifactTemplate,
+@@ -134,6 +153,10 @@ export function appendCodexArtifactTemplateUsePrompt(
+   return `${draft}${needsLeadingSpace ? " " : ""}${prompt}`;
+ }
+ 
++/**
++ * The hast property keys that `artifactTemplateFromHastProperties` reads, starting with the
++ * `dataCodexArtifactTemplate` flag and followed by the five template attributes.
++ */
+ export const CODEX_ARTIFACT_TEMPLATE_HAST_PROPERTIES = [
+   "dataCodexArtifactTemplate",
+   "dataArtifactKind",
+@@ -143,6 +166,12 @@ export const CODEX_ARTIFACT_TEMPLATE_HAST_PROPERTIES = [
+   "dataSkillName",
+ ] as const;
+ 
++/**
++ * Rebuilds a template from hast element properties, returning null unless
++ * `dataCodexArtifactTemplate` is the string `"true"` and the other values pass
++ * `resolveCodexArtifactTemplate`. Non-string property values count as missing, and null or
++ * undefined properties return null.
++ */
+ export function artifactTemplateFromHastProperties(
+   properties: Readonly<Record<string, unknown>> | null | undefined,
+ ): CodexArtifactTemplate | null {
+diff --git a/src/hostClassification.ts b/src/hostClassification.ts
+index a9951a8..a9ffd05 100644
+--- a/src/hostClassification.ts
++++ b/src/hostClassification.ts
+@@ -1,3 +1,7 @@
++/**
++ * Lowercases a host and strips its IPv6 brackets and trailing dots, so `[::1]` becomes `::1` and
++ * `Example.COM.` becomes `example.com`. Brackets are stripped before dots, so `[::1].` keeps a `]`.
++ */
+ export const normalizeHostname = (host: string): string =>
+   host
+     .toLowerCase()
+@@ -73,6 +77,10 @@ const isSpecialPurposeIpv4Address = (parts: readonly number[]): boolean =>
+   (parts[0] === 198 && parts[1] === 51 && parts[2] === 100) ||
+   (parts[0] === 203 && parts[1] === 0 && parts[2] === 113);
+ 
++/**
++ * True for `localhost`, `::1` and four-octet IPv4 addresses in 127.0.0.0/8, after normalization.
++ * Other names, including subdomains of `.localhost`, and short forms such as `127.1` are false.
++ */
+ export const isLocalLoopbackHost = (host: string): boolean => {
+   const normalized = normalizeHostname(host);
+   if (normalized === "localhost" || normalized === "::1") return true;
+@@ -87,11 +95,22 @@ export const isTailnetHost = (host: string): boolean => {
+   return ipv6 !== null && ipv6PrefixMatches(ipv6, [0xfd7a, 0x115c, 0xa1e0, 0, 0, 0, 0, 0], 48);
+ };
+ 
++/**
++ * True for an IPv4 address in 100.64.0.0/10, the shared carrier-grade NAT range from RFC 6598.
++ * Names and malformed addresses are false.
++ */
+ export const isSharedAddressSpaceHost = (host: string): boolean => {
+   const parts = parseIpv4Address(host);
+   return parts !== null && parts[0] === 100 && parts[1]! >= 64 && parts[1]! <= 127;
+ };
+ 
++/**
++ * True for a host on a private network: loopback or unspecified addresses, `localhost` and
++ * `*.localhost`, `.local`, `.home.arpa`, `.ts.net`, single-label names (an empty host counts), and
++ * private, loopback, unique-local or link-local addresses. Public names and public addresses are
++ * false, and so are `127.1` (an IPv4 address needs four parts) and `0177.0.0.1` (a leading zero is
++ * read as decimal, not octal).
++ */
+ export const isPrivateNetworkHost = (host: string): boolean => {
+   const normalized = normalizeHostname(host);
+   if (
+@@ -134,6 +153,13 @@ const PRIVATE_FAVICON_TLDS = [
+ ];
+ const INTERNAL_HOST_LABELS: ReadonlySet<string> = new Set(["corp", "internal", "intranet"]);
+ 
++/**
++ * True for a public DNS name or public IP address, the hosts that can go to a third-party favicon
++ * service. `127.1`, `1.2.3` and `0177.0.0.1` return true as well, since an IPv4 address needs four
++ * parts and a leading zero is read as decimal, not octal. Private hosts, empty hosts, names under reserved TLDs such as
++ * `.internal` or `.test`, names with a `corp`, `internal` or `intranet` label, and names ending in
++ * `..` all return false.
++ */
+ export const isPublicFaviconHost = (host: string): boolean => {
+   // One trailing DNS dot is valid; repeated dots can conceal legacy numeric addresses.
+   if (host.endsWith("..")) return false;
+@@ -176,6 +202,10 @@ export const isPublicFaviconHost = (host: string): boolean => {
+   return true;
+ };
+ 
++/**
++ * True for the all-interfaces bind addresses `0.0.0.0`, `::` and `[::]`, matched exactly.
++ * `undefined` and every other host are false.
++ */
+ export const isWildcardHost = (host: string | undefined): boolean =>
+   host === "0.0.0.0" || host === "::" || host === "[::]";
+ 
+@@ -183,5 +213,10 @@ export const isWildcardHost = (host: string | undefined): boolean =>
+ export const listensOnLoopback = (host: string | undefined): boolean =>
+   host === undefined || host === "" || isWildcardHost(host) || isLocalLoopbackHost(host);
+ 
++/**
++ * Brackets a host that contains a colon, as an IPv6 literal, for use in a URL, so `::1` becomes
++ * `[::1]`. Any colon counts, so a `host:port` string is bracketed too (`localhost:3000` becomes
++ * `[localhost:3000]`); hosts without a colon and hosts already bracketed are returned unchanged.
++ */
+ export const formatHostForUrl = (host: string): string =>
+   host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
+diff --git a/src/imageDimensions.ts b/src/imageDimensions.ts
+index 16bba3c..8ba5986 100644
+--- a/src/imageDimensions.ts
++++ b/src/imageDimensions.ts
+@@ -6,6 +6,11 @@ export interface ImageDimensions {
+ /** Allows several 64 KiB JPEG metadata segments before the dimensions header. */
+ export const IMAGE_DIMENSIONS_HEADER_BYTES = 256 * 1024;
+ 
++/**
++ * Reads the pixel size from a PNG, GIF, WebP or JPEG header without decoding the image, and returns
++ * `null` when the format is unknown, the header is truncated, or either dimension is zero. For
++ * JPEG, an EXIF orientation of 5 to 8 swaps the reported width and height.
++ */
+ export function readImageDimensions(bytes: Uint8Array): ImageDimensions | null {
+   const dimensions = readPng(bytes) ?? readGif(bytes) ?? readWebp(bytes) ?? readJpeg(bytes);
+   return dimensions && dimensions.width > 0 && dimensions.height > 0 ? dimensions : null;
+diff --git a/src/path.ts b/src/path.ts
+index a9dbd90..e40f38d 100644
+--- a/src/path.ts
++++ b/src/path.ts
+@@ -1,7 +1,15 @@
++/**
++ * True when the value starts with a drive letter and colon followed by a separator or nothing, as
++ * in `C:\repo`, `d:/x` or a bare `C:`.
++ */
+ export function isWindowsDrivePath(value: string): boolean {
+   return /^[a-zA-Z]:([/\\]|$)/.test(value);
+ }
+ 
++/**
++ * True when the path starts with two backslashes, as in `\\server\share`. Forward slashes do not
++ * count; use `isNetworkPath` for those.
++ */
+ export function isUncPath(value: string): boolean {
+   return value.startsWith("\\\\");
+ }
+@@ -20,10 +28,18 @@ export function isWslSharePath(value: string): boolean {
+   return /^[\\/]{2}(?:[?.][\\/]UNC[\\/])?wsl(?:\.localhost|\$)[\\/]/i.test(value.trim());
+ }
+ 
++/**
++ * True for a drive-letter path such as `C:\repo` or `C:/repo`, or a `\\` UNC path. Network paths
++ * such as `//server/share` and browser-style `/C:/x` are false.
++ */
+ export function isWindowsAbsolutePath(value: string): boolean {
+   return isUncPath(value) || isWindowsDrivePath(value);
+ }
+ 
++/**
++ * True for `.` and `..`, and for paths starting with `./`, `../`, `.\` or `..\`. Bare names and `~`
++ * paths are false.
++ */
+ export function isExplicitRelativePath(value: string): boolean {
+   return (
+     value === "." ||
+@@ -53,10 +69,20 @@ function trimTrailingPathSeparators(value: string): string {
+   return /^[a-zA-Z]:$/.test(trimmed) ? `${trimmed}\\` : trimmed;
+ }
+ 
++/**
++ * Trims surrounding whitespace and trailing separators from a project path, keeping a filesystem
++ * root such as `/` or `C:\`. A bare drive letter such as `C:` becomes `C:\`, and a blank value
++ * becomes an empty string.
++ */
+ export function normalizeProjectPathForDispatch(value: string): string {
+   return trimTrailingPathSeparators(value.trim());
+ }
+ 
++/**
++ * Normalizes a project path as `normalizeProjectPathForDispatch` does, then converts Windows drive
++ * and UNC paths to `\` separators and lowercases them so equal locations compare equal. Other paths
++ * keep their case and separators.
++ */
+ export function normalizeProjectPathForComparison(value: string): string {
+   const normalized = normalizeProjectPathForDispatch(value);
+   if (isWindowsDrivePath(normalized) || isUncPath(normalized)) {
+@@ -65,6 +91,11 @@ export function normalizeProjectPathForComparison(value: string): string {
+   return normalized;
+ }
+ 
++/**
++ * Normalizes a path taken from file metadata. Windows drive and UNC paths are trimmed and
++ * normalized as in `normalizeProjectPathForComparison`; other paths only lose trailing separators
++ * and keep any whitespace.
++ */
+ export function normalizeFileMetadataPath(value: string): string {
+   const trimmed = value.trim();
+   return isWindowsDrivePath(trimmed) || isUncPath(trimmed)
+@@ -115,6 +146,11 @@ export function foldLatinDiacritics(text: string): string {
+     .replace(/[\u0300-\u036f]/g, "");
+ }
+ 
++/**
++ * Turns a project name into a lowercase ASCII folder name of at most 64 characters, such as
++ * `Café App` becoming `cafe-app`. It returns `project` when no ASCII letters or digits remain,
++ * and adds `-project` to Windows reserved names such as `con`.
++ */
+ export function newProjectFolderName(name: string): string {
+   const slug = foldLatinDiacritics(name)
+     .toLowerCase()
+@@ -133,12 +169,20 @@ export function stripSlashPrefixedWindowsDrive(path: string): string {
+   return SLASH_PREFIXED_WINDOWS_DRIVE_PATTERN.test(path) ? path.slice(1) : path;
+ }
+ 
++/**
++ * True for a path rooted at `/`, such as `/repo/app`. Network paths starting with `//` and `/C:/`
++ * browser-style drive paths are false.
++ */
+ export function isPosixAbsolutePath(path: string): boolean {
+   return (
+     path.startsWith("/") && !isNetworkPath(path) && !SLASH_PREFIXED_WINDOWS_DRIVE_PATTERN.test(path)
+   );
+ }
+ 
++/**
++ * Returns the last segment of a path, ignoring trailing separators, so `/repo/app/` gives `app` and
++ * `C:\repo\a.ts` gives `a.ts`. A path made only of separators, such as `/`, is returned unchanged.
++ */
+ export function fileBasename(path: string): string {
+   const isPosix = isPosixAbsolutePath(path);
+   const trimmed = path.replace(isPosix ? /\/+$/ : /[/\\]+$/, "");
+@@ -154,6 +198,12 @@ export function fileDisplayName(path: string): string {
+   return fileBasename(path).normalize("NFC");
+ }
+ 
++/**
++ * Returns `path` relative to `workspaceRoot`, or `.` when it is the root itself. Returns `null`
++ * when the root is missing, the path lies outside it, or it climbs above the root with `..`.
++ * Windows drive and `\\` UNC roots match case-insensitively with either slash; a `//` root does
++ * so only for `\\` UNC paths.
++ */
+ export function workspaceRelativeFilePath(
+   path: string,
+   workspaceRoot: string | null | undefined,
+@@ -185,6 +235,10 @@ export function workspaceRelativeFilePath(
+   return relativePath;
+ }
+ 
++/**
++ * True for a path rooted at `/`, a Windows drive path, or a `\\` UNC path. Home paths such as `~/x`
++ * and relative paths are false.
++ */
+ export function isAbsolutePath(value: string): boolean {
+   return value.startsWith("/") || isWindowsAbsolutePath(value);
+ }
+@@ -236,6 +290,11 @@ export function resolvePastedPath(previous: string, next: string): string {
+   return isWindowsAbsolutePath(path) ? path : path.replace(SHELL_ESCAPE, "$1");
+ }
+ 
++/**
++ * Resolves a workspace-relative `path` against `workspaceRoot`, returning absolute and `~/` or `~\`
++ * paths unchanged. The result is joined with `\` when the root is a Windows path (converting `/` in
++ * `path` too) and with `/` otherwise, and `..` segments are left in place.
++ */
+ export function resolveWorkspaceFilePath(path: string, workspaceRoot: string): string {
+   if (isAbsolutePath(path) || path.startsWith("~/") || path.startsWith("~\\")) return path;
+   const isWindows = isWindowsAbsolutePath(workspaceRoot);
+diff --git a/src/projectMonogram.ts b/src/projectMonogram.ts
+index 6f72e5a..194b838 100644
+--- a/src/projectMonogram.ts
++++ b/src/projectMonogram.ts
+@@ -36,6 +36,10 @@ const WORD = new RegExp(
+ );
+ 
+ // Older ICU versions split a sakot stack into two graphemes; count it as one on every runtime.
++/**
++ * Counts the graphemes in `text` with `segmenter`, with each Tai Tham consonant stack (sakot)
++ * counted as one, so a stack counts as one on every runtime, whatever its ICU version.
++ */
+ export function countProjectMonogramGraphemes(text: string, segmenter: Intl.Segmenter): number {
+   return Array.from(segmenter.segment(text.replace(taiThamStack, "$1"))).length;
+ }
+@@ -44,6 +48,11 @@ function splitGlyphs(value: string) {
+   return value.match(GLYPH) ?? [];
+ }
+ 
++/**
++ * Returns the one- or two-letter monogram for a project name, such as `Acme Web` becoming `AW`. A
++ * name whose first glyph is Han, Kana or Hangul gives that glyph alone, and `PR` is returned when
++ * the name has no letters or digits.
++ */
+ export function projectMonogram(projectName: string): string {
+   const words = projectName.normalize("NFKC").trim().match(WORD) ?? [];
+   const firstWord = words[0];
+diff --git a/src/searchRanking.ts b/src/searchRanking.ts
+index 4d0c0c0..0b80432 100644
+--- a/src/searchRanking.ts
++++ b/src/searchRanking.ts
+@@ -5,8 +5,17 @@ export type RankedSearchResult<T> = {
+ };
+ 
+ // A dot is only a prefix as "./" or "../"; ".github" and ".env" name dotfiles.
++/**
++ * Matches the run of leading `@`, `/`, `./` and `../` in a path-style query. A dot only counts when
++ * it is followed by `/` or the end of the string, so `.github` is not matched.
++ */
+ export const PATH_QUERY_PREFIX_PATTERN = /^(?:[@/]|\.{1,2}(?=\/|$))+/;
+ 
++/**
++ * Trims a search query, removes the first match of `options.trimLeadingPattern` when one is given,
++ * then lowercases the result without trimming again, so whitespace left by the match is kept.
++ * Returns "" for blank input.
++ */
+ export function normalizeSearchQuery(
+   input: string,
+   options?: {
+@@ -22,6 +31,11 @@ export function normalizeSearchQuery(
+     : trimmed.toLowerCase();
+ }
+ 
++/**
++ * Scores how well `query` matches `value` as characters in order, where a lower score is better and
++ * gaps or a late start cost more. Returns null when the query characters do not all appear in
++ * order, and 0 for an empty query; `ignorePosition` drops the start-position and length penalties.
++ */
+ export function scoreSubsequenceMatch(
+   value: string,
+   query: string,
+@@ -180,6 +194,11 @@ function findInsertionIndex<T>(
+   return low;
+ }
+ 
++/**
++ * Inserts a candidate into `rankedEntries`, which must already be sorted by ascending score and
++ * then `tieBreaker`, and keeps only the first `limit` entries by dropping the last one. Mutates the
++ * array in place and does nothing when `limit` is 0 or less.
++ */
+ export function insertRankedSearchResult<T>(
+   rankedEntries: RankedSearchResult<T>[],
+   candidate: RankedSearchResult<T>,
+diff --git a/src/semver.ts b/src/semver.ts
+index 4b6166f..871c18c 100644
+--- a/src/semver.ts
++++ b/src/semver.ts
+@@ -7,6 +7,10 @@ interface ParsedSemver {
+ 
+ const SEMVER_NUMBER_SEGMENT = /^\d+$/;
+ 
++/**
++ * Trims the version, removes `+build` metadata, and pads a short core with `.0` to three parts, so
++ * `1.2` becomes `1.2.0`. Blank input returns "".
++ */
+ export function normalizeSemverVersion(version: string): string {
+   const [versionWithoutBuildMetadata = ""] = version.trim().split("+", 1);
+   const [main, ...prereleaseParts] = versionWithoutBuildMetadata.split("-");
+@@ -26,6 +30,11 @@ export function normalizeSemverVersion(version: string): string {
+   return prerelease ? `${segments.join(".")}-${prerelease}` : segments.join(".");
+ }
+ 
++/**
++ * Parses a version into numeric parts and prerelease identifiers, accepting a leading `v` and a
++ * short core such as `1.2`. Returns null when the core is not three numeric parts or a part is too
++ * large for a JavaScript number.
++ */
+ export function parseSemver(value: string): ParsedSemver | null {
+   const normalized = normalizeSemverVersion(value).replace(/^v/, "");
+   const [main = "", ...prereleaseParts] = normalized.split("-");
+@@ -94,6 +103,11 @@ function comparePrereleaseIdentifier(left: string, right: string): number {
+   return left === right ? 0 : left < right ? -1 : 1;
+ }
+ 
++/**
++ * Orders two versions by precedence, returning a negative, zero or positive number, with a release
++ * sorting above its own prereleases. If either side does not parse, it falls back to
++ * `localeCompare` on the raw strings.
++ */
+ export function compareSemverVersions(left: string, right: string): number {
+   const parsedLeft = parseSemver(left);
+   const parsedRight = parseSemver(right);
+diff --git a/src/t3McpToolPresentation.ts b/src/t3McpToolPresentation.ts
+index ecdf5e9..cb46261 100644
+--- a/src/t3McpToolPresentation.ts
++++ b/src/t3McpToolPresentation.ts
+@@ -458,6 +458,10 @@ const T3_MCP_TOOLS: Readonly<Record<string, T3McpToolDefinition>> = {
+   send_to_user: tool(["Send", "Sending", "Sent", "a message"], "send-to-user"),
+ };
+ 
++/**
++ * Every tool id in the T3 MCP tool table, which is the full set of values `resolveT3McpToolId` can
++ * return.
++ */
+ export const T3_MCP_TOOL_NAMES: ReadonlySet<string> = new Set(Object.keys(T3_MCP_TOOLS));
+ 
+ function normalizeT3McpToolLabel(value: string): string {
+@@ -513,6 +517,11 @@ function parseT3McpToolName(value: string): string | null {
+   return longest;
+ }
+ 
++/**
++ * Returns the T3 tool id, such as `link_pull_request`, from a tool name in its MCP, namespaced or
++ * ACP-prefixed form, such as `mcp__t3-code__link_pull_request`. Returns null for a missing name or
++ * one that is not a known T3 tool.
++ */
+ export function resolveT3McpToolId(toolName: string | null | undefined): string | null {
+   const name = toolName == null ? null : resolveT3McpToolName(toolName);
+   return name !== null && Object.hasOwn(T3_MCP_TOOLS, name) ? name : null;
+@@ -563,6 +572,12 @@ const ACTION_SUMMARIES: Readonly<
+     scheduledTaskId === undefined ? "schedule-create" : "schedule-update",
+ };
+ 
++/**
++ * Returns the summary action for a T3 tool call, which is the definition's action except for
++ * `t3_thread_configure` with an object input that lacks `modelSelection` (summarized as
++ * `thread-configuration`) and `schedule_task` with a `scheduledTaskId` (summarized as
++ * `schedule-update`). Returns null for a missing name or one that is not a known T3 tool.
++ */
+ export function resolveT3McpSummaryAction(
+   toolName: string | null | undefined,
+   input: unknown,
+@@ -574,6 +589,11 @@ export function resolveT3McpSummaryAction(
+   return (fields && summarize?.(fields)) ?? definition.summaryAction;
+ }
+ 
++/**
++ * Returns the display name and T3 logo for a T3 tool call, taking the name from
++ * `resolveT3McpToolDefinition` so action tools show their action's name. Returns null for a missing
++ * name or one that is not a known T3 tool.
++ */
+ export function resolveT3McpToolPresentation(
+   toolName: string | null | undefined,
+   input?: unknown,
+diff --git a/src/threadSearch.ts b/src/threadSearch.ts
+index e690cd7..8f725ad 100644
+--- a/src/threadSearch.ts
++++ b/src/threadSearch.ts
+@@ -32,10 +32,19 @@ function scanThreadSearchOccurrences(text: string, query: string, offsets?: numb
+   return count;
+ }
+ 
++/**
++ * Counts the non-overlapping matches of `query` in `text`, ignoring case and treating curly and
++ * straight apostrophes as the same. Returns `0` when either string is empty.
++ */
+ export function countThreadSearchOccurrences(text: string, query: string): number {
+   return scanThreadSearchOccurrences(text, query);
+ }
+ 
++/**
++ * Returns the UTF-16 offset in `text` of each non-overlapping match of `query`, with the same case
++ * and apostrophe folding as `countThreadSearchOccurrences`. Returns `[]` when either string is
++ * empty.
++ */
+ export function findThreadSearchOccurrences(text: string, query: string): number[] {
+   const offsets: number[] = [];
+   scanThreadSearchOccurrences(text, query, offsets);
+diff --git a/src/wslPaths.ts b/src/wslPaths.ts
+index d50fc8f..3a74e0c 100644
+--- a/src/wslPaths.ts
++++ b/src/wslPaths.ts
+@@ -28,6 +28,11 @@ const WSL_UNC_PREFIXES = ["\\\\wsl.localhost\\", "\\\\wsl$\\"] as const;
+ const WSL_DISTRO_NAME_PATTERN = /^(?!\.{1,2}$)[\w.-](?:[\w .-]*[\w.-])?$/;
+ const WSL_DEFAULT_BACKEND_ID = "wsl:default";
+ 
++/**
++ * Parses a `\\wsl.localhost\<distro>` or `\\wsl$\<distro>` path, with forward slashes also
++ * accepted, into its distro and Linux path, such as `/home/me` (`/` for the distro root). Returns
++ * null for any other path, or when the distro name is missing or invalid.
++ */
+ export function parseWslUncPath(input: string): WslUncPath | null {
+   const normalized = input.trim().replaceAll("/", "\\");
+   const prefix = WSL_UNC_PREFIXES.find((candidate) =>
+@@ -50,6 +55,12 @@ export function parseWslUncPath(input: string): WslUncPath | null {
+   };
+ }
+ 
++/**
++ * Parses `input` as a WSL UNC path and returns it with the environment id of the first `wsl:`
++ * candidate whose distro matches, case-insensitively. Returns null when the input is not a WSL UNC
++ * path or no candidate matches; a candidate's distro is its `runningDistro`, or the name in its
++ * `wsl:<name>` backend id (except `default`) when `runningDistro` is null.
++ */
+ export function resolveWslProjectSelection<TEnvironmentId extends string>(
+   input: string,
+   candidates: ReadonlyArray<WslEnvironmentCandidate<TEnvironmentId>>,
+@@ -103,6 +114,11 @@ function resolveConfiguredWslBackend(
+   return { backendId: `wsl:${resolvedDistro}`, runningDistro: resolvedDistro };
+ }
+ 
++/**
++ * Returns the backend id a project picker should browse: the desktop instance id when one is set,
++ * otherwise the configured WSL backend id, and only when browsing the primary environment in
++ * enabled WSL-only mode. Returns null in every other case.
++ */
+ export function resolveProjectPickerTarget<TEnvironmentId extends string>(input: {
+   readonly browseEnvironmentId: TEnvironmentId | null;
+   readonly primaryEnvironmentId: TEnvironmentId | null;
+@@ -125,6 +141,12 @@ export function resolveProjectPickerTarget<TEnvironmentId extends string>(input:
+   return resolveConfiguredWslBackend(input.wslConfiguration)?.backendId ?? null;
+ }
+ 
++/**
++ * Returns the same candidates array unless WSL-only mode is enabled and the primary environment is
++ * missing from it, in which case it returns a copy with the primary environment appended as a WSL
++ * backend. A null configuration, or one whose distro is blank, leaves the candidates unchanged, and
++ * `primaryRunningDistro` takes precedence over the configured distro for the appended entry.
++ */
+ export function applyWslEnvironmentConfiguration<TEnvironmentId extends string>(
+   candidates: ReadonlyArray<WslEnvironmentCandidate<TEnvironmentId>>,
+   primaryEnvironmentId: TEnvironmentId | null,
