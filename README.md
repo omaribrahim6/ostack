@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="#install">Install</a> &nbsp;·&nbsp;
-  <a href="#the-four-skills">Skills</a> &nbsp;·&nbsp;
+  <a href="#the-five-skills">Skills</a> &nbsp;·&nbsp;
   <a href="#results">Results</a> &nbsp;·&nbsp;
   <a href="#choose-your-models">Models</a> &nbsp;·&nbsp;
   <a href="#when-to-use-pstack-instead">When to use pstack</a> &nbsp;·&nbsp;
@@ -19,15 +19,19 @@ ostack is a small, cheap take on [pstack](https://github.com/cursor/plugins/tree
 npx skills add omaribrahim6/ostack
 ```
 
-Then ask your agent to use one of the four skills:
+Then ask your agent to use one of the five skills:
 
 > Use ostack to fix this bug and review my diff.
 
+`offload` is for work your agent runs into by itself, so give it a standing yes. Add this to your `CLAUDE.md` or `AGENTS.md`:
+
+> Before you start a chunk of easy work, put it through the test in the `offload` skill's description. If it passes, hand it off with that skill. This is my standing request to use the cheap model.
+
 Any smaller model you already have can do the bulk work, like Haiku if you use Claude. The idea is to save your good model for the thinking and give the repetitive work to a cheaper one. I use DeepSeek V4.1 Flash. It works best in T3 Code, where one chat can hand work to another company's model.
 
-## The four skills
+## The five skills
 
-Every skill pairs a cheap model with a deterministic script that verifies its work, so you do not have to trust the cheap model on faith.
+Every skill pairs a cheap model with a script or command that checks its work, so you do not have to trust the cheap model on faith.
 
 | Skill | What it does | How it stays cheap and honest |
 | --- | --- | --- |
@@ -35,6 +39,7 @@ Every skill pairs a cheap model with a deterministic script that verifies its wo
 | `scout` | Answer "how does X work" questions across a codebase. | Cheap model reads the repo and returns up to 12 claims with exact line quotes; `check-quotes.mjs` verifies every quote against disk and prints the surrounding code for your main model to judge. |
 | `sweep` | Audit every file for the same rule ("find everywhere that X"). | Splits the file list into ~15-file batches for parallel cheap models; `check-quotes.mjs --files` proves every quote is real and flags any file nobody read. |
 | `cover` | Write tests that actually catch bugs for untested files. | One cheap model per file writes behavior tests and loops against `gaps.mjs`, a mutation script that removes blocks and flips comparisons one line at a time until the tests notice every real break. |
+| `offload` | Hand off any easy bulk work your agent meets, like documenting 50 functions or translating 400 messages. | Your agent asks four things first: is it clear, checkable, big and safe? One no and it does the work itself. If all four are a yes, a cheap model does the work, a command checks it, a second cheap model corrects it, and your main model reads about ten items. |
 
 ### How `ostack` reviews a change
 
@@ -48,17 +53,17 @@ Every skill pairs a cheap model with a deterministic script that verifies its wo
 
 | | t3-pstack 3.1.2 | ostack |
 | --- | --- | --- |
-| Skills | 69 | 4 |
+| Skills | 69 | 5 |
 | Instructions read to fix a bug and review it | about 8,200 tokens | about 1,010 tokens |
 | Who reviews by default | Fable 5.2, Opus 5.6 and Gemini 4 Neon | Two smaller models you already have, plus your strongest one when it is risky |
 
-Tokens are counted at four characters each. The pstack number is `poteto-mode`, the bug fix and pull request playbooks, `interrogate` and `arena`, without the principle skills it may open along the way. The ostack number is `skills/ostack/SKILL.md` plus `skills/ostack/models.md` (the other three skills are about 500 to 535 tokens each).
+Tokens are counted at four characters each. The pstack number is `poteto-mode`, the bug fix and pull request playbooks, `interrogate` and `arena`, without the principle skills it may open along the way. The ostack number is `skills/ostack/SKILL.md` plus `skills/ostack/models.md` (`scout`, `sweep` and `cover` are about 500 to 535 tokens each, and `offload` is about 710).
 
 The models matter more than the instructions. Fable costs [$8 in and $40 out per million tokens](https://platform.claude.com/docs/en/about-claude/pricing), and it [is not included in Claude Pro](https://support.claude.com/en/articles/15424964-claude-fable-models-on-your-plan), so each review on the default setup bills extra. DeepSeek V4.1 Flash is [$0.15 in and $0.60 out](https://api-docs.deepseek.com/quick_start/pricing) off-peak.
 
 ## Results
 
-Every skill was tested on real [T3 Code](https://github.com/pingdotgg/t3code) code and graded by scripts or known ground truth on December 25, 2026. Skills that did not earn their place in testing were cut.
+Every skill was tested on real [T3 Code](https://github.com/pingdotgg/t3code) code and graded by scripts or known ground truth on December 25, 2026, and `offload` on January 2, 2027. Skills that did not earn their place in testing were cut.
 
 ### `ostack` review (6 real T3 Code bugs)
 
@@ -93,21 +98,42 @@ One DeepSeek reviewer caught 4 of 6 on the first run and 3 of 6 on the second, f
 | `sweep` | Find 12 planted comment-vs-code contradictions across 108 files | **11 of 12** (+1 real T3 Code bug), **$0.44** ($0.39 cheap workers) | Opus 5.6 alone: **12 of 12** (+1 real bug), **$3.24** | ~7× cheaper; missed 1 arguable comment (`webhookRoute.ts`) |
 | `cover` | Write tests for 4 untested modules, graded against 40 real bugs | **39 of 40** bugs caught, **$0.23** ($0.20 cheap workers) | DeepSeek alone: **38 of 40** bugs caught, **$0.03** | Offloads test writing from your main model, mutation-checks every branch, and flags real bugs instead of locking them in |
 
+### `offload` (6 jobs on real T3 Code source)
+
+Opus 5.6 got three big easy jobs and three small ones, alone and with the skill. Nobody told it which to hand off. All 45 runs passed their scripted checks.
+
+| Big job, average of 2 runs | Opus 5.6 alone | DeepSeek helper | Haiku 5.5 helper |
+| --- | --- | --- | --- |
+| Document 50 functions in 13 files | $0.86, 2 min | **$0.61**, 9 min | $0.82, 8 min |
+| Wrong comments, out of 50 | 1 and 1 | 1 and 1 | 0 and 0 |
+| Translate 400 messages to Spanish | $0.64, 2 min | **$0.48**, 9 min | $0.54, 7 min |
+| Wrong translations, out of 400 | 0 and 0 | 8 and 10 | 6 and 6 |
+| Port 15 test files off vitest | $0.76, 3 min | $0.67, 4 min | $0.78, 4 min |
+
+- **Asking the four questions is close to free.** On a one-line fix, a rename and a sign-in change, Opus never handed the work off or opened the skill. Those runs averaged $0.09 with the skill and $0.10 without, which is noise.
+- **It is cheaper, not better.** About 2 in 100 translations were wrong with a helper, and none were with Opus alone. Keep work where that matters.
+- **Porting tests is not a saving.** A script can do most of it, and Opus did it mostly by itself in half of the runs. The difference is within the noise.
+- **Haiku saves less than its price suggests.** It costs five times as much once a prompt passes 100,000 tokens.
+
+Opus counted the wrong comments and translations, without knowing which setup made them. That makes it the one grade here that comes from a model, and it may favor its own writing. Costs leave out the first caching of Claude Code's own prompt, which only the first run of the hour pays.
+
 What these numbers do not show:
 
-- Sample sizes are small (6 bugs, 6 questions, 108-file audit, 4 modules with 40 bugs) and most non-review evals are a single run on December 25, 2026. Reruns will move the numbers.
+- Sample sizes are small (6 bugs, 6 questions, 108-file audit, 4 modules with 40 bugs, 6 `offload` jobs). `scout`, `sweep` and `cover` are a single run, and `offload` is two runs of each big job and three of each small one. Reruns will move the numbers.
 - DeepSeek is priced off-peak ($0.15 in / $0.60 out per million tokens). At peak hours it costs double.
-- DeepSeek V4.1 Flash is the only cheap model tested. Haiku, Mini, or Flash models from other providers may do better or worse.
+- DeepSeek V4.1 Flash is the only cheap model tested in every skill. Haiku 5.5 was tested only in `offload`, and other small models may do better or worse.
 - Cheap models are much slower than Opus 5.6 (especially when running mutation loops in `cover` or multi-batch reads in `sweep`).
 - I did not test Fable or Gemini in the review eval, so I cannot say how two DeepSeek runs compare to the full pstack panel.
 
-All outputs, scripts, and JSON logs are in [evals/results/2026-12-25](evals/results/2026-12-25) (with the earlier Dec 24 run in [evals/results/2026-12-24](evals/results/2026-12-24)). To run them yourself with Node 22.18 or later:
+All outputs, scripts, and JSON logs are in [evals/results/2026-12-25](evals/results/2026-12-25) (with the earlier Dec 24 run in [evals/results/2026-12-24](evals/results/2026-12-24), and `offload` in [evals/results/2027-01-02](evals/results/2027-01-02)). To run them yourself with Node 22.18 or later:
 
 ```sh
 node evals/run.mjs my-results
 node evals/scout/run.mjs my-scout
 node evals/sweep/run.mjs my-sweep
 node evals/cover/run.mjs my-cover
+node evals/offload/run.mjs my-offload
+node evals/offload/judge.mjs my-offload
 ```
 
 ## Choose your models
@@ -119,7 +145,7 @@ cheap reviewer: DeepSeek V4.1 Flash, high effort, through OpenCode
 final reviewer: Claude Opus 5.6, high effort
 ```
 
-`cheap reviewer` is used across all four skills (`ostack`, `scout`, `sweep`, and `cover`). Pick a cheap model that is not the model writing your code.
+`cheap reviewer` is used across all five skills. Pick a cheap model that is not the model writing your code.
 
 ## When to use pstack instead
 
