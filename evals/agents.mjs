@@ -28,12 +28,17 @@ export const SEATS = {
   },
   opus: claude("claude-opus-5-6"),
   fable: claude("claude-fable-5-2"),
+  haiku: claude("claude-haiku-5-5"),
 };
 
 export const tempDir = (name) => mkdtempSync(join(tmpdir(), `${name}-`));
 
-/** Runs one agent to the end. `helperCost` is what it spent on the cheap model through cheap.mjs. */
+/**
+ * Runs one agent to the end. `helperCost` is what it spent on the cheap model through cheap.mjs.
+ * `seat` is a name from SEATS, or an object like the ones in it.
+ */
 export function runAgent(seat, cwd, prompt) {
+  const { command, read } = SEATS[seat] ?? seat;
   return new Promise((done) => {
     const started = Date.now();
     // An empty config home keeps your own OpenCode rules and plugins out, as --safe-mode does for Claude.
@@ -46,7 +51,7 @@ export function runAgent(seat, cwd, prompt) {
       BASH_DEFAULT_TIMEOUT_MS: "900000",
       BASH_MAX_TIMEOUT_MS: "900000",
     };
-    const child = spawn(SEATS[seat].command, { cwd, env, shell: true, timeout: 45 * 60_000 });
+    const child = spawn(command, { cwd, env, shell: true, timeout: 45 * 60_000 });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (chunk) => (stdout += chunk));
@@ -54,7 +59,7 @@ export function runAgent(seat, cwd, prompt) {
     child.on("close", (code) => {
       let result = { cost: null, text: "" };
       try {
-        result = SEATS[seat].read(stdout);
+        result = read(stdout);
       } catch {}
       const helpers = existsSync(costLog) ? readFileSync(costLog, "utf8").trim().split("\n").map(Number) : [];
       done({
